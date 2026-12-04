@@ -1,0 +1,44 @@
+{"frames": {
+
+"boton_validar":
+{
+	"frame": {"x":455,"y":1,"w":379,"h":173},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":379,"h":173},
+	"sourceSize": {"w":379,"h":173}
+},
+"play_btn":
+{
+	"frame": {"x":1,"y":1,"w":452,"h":196},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":452,"h":196},
+	"sourceSize": {"w":452,"h":196}
+},
+"star_big":
+{
+	"frame": {"x":836,"y":1,"w":206,"h":209},
+	"rotated": true,
+	"trimmed": true,
+	"spriteSourceSize": {"x":15,"y":12,"w":206,"h":209},
+	"sourceSize": {"w":237,"h":237}
+},
+"trophy":
+{
+	"frame": {"x":1047,"y":1,"w":117,"h":117},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":117,"h":117},
+	"sourceSize": {"w":117,"h":117}
+}},
+"meta": {
+	"app": "https://www.codeandweb.com/texturepacker",
+	"version": "1.1",
+	"image": "game_atlas.png",
+	"format": "RGBA8888",
+	"size": {"w":1165,"h":208},
+	"scale": "1",
+	"smartupdate": "$TexturePacker:SmartUpdate:de79ce4ad0e1deb2c319008290fd1187:8f08b4e4e654f00e490970c1064dcb38:94741eb2b4e0477148894ee6eeb29053$"
+}
+}

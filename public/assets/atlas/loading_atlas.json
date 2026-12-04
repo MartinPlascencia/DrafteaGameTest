@@ -1,0 +1,36 @@
+{"frames": {
+
+"play_btn":
+{
+	"frame": {"x":1,"y":1,"w":514,"h":241},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":514,"h":241},
+	"sourceSize": {"w":514,"h":241}
+},
+"progress_bar":
+{
+	"frame": {"x":517,"y":1,"w":850,"h":102},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":850,"h":102},
+	"sourceSize": {"w":850,"h":102}
+},
+"progress_bar_fill":
+{
+	"frame": {"x":517,"y":105,"w":850,"h":102},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":850,"h":102},
+	"sourceSize": {"w":850,"h":102}
+}},
+"meta": {
+	"app": "https://www.codeandweb.com/texturepacker",
+	"version": "1.1",
+	"image": "loading_atlas.png",
+	"format": "RGBA8888",
+	"size": {"w":1368,"h":243},
+	"scale": "1",
+	"smartupdate": "$TexturePacker:SmartUpdate:b093336167514bd97b4f14cdbf8cd4cb:3059a740109d8be62c83a186668af2fa:77d5cc85d3595b5b07fcdde1bc23da4f$"
+}
+}
