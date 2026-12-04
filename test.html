@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connection tests</title>
+    <style>
+    body { margin: 0; padding: 24px; background: #1b1033; color: #eee; font: 14px/1.5 Consolas, Menlo, monospace; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    #summary { margin: 0 0 16px; color: #aaa; }
+    #summary.pass { color: #5fd38d; }
+    #summary.fail { color: #ff6b6b; }
+    .test { padding: 6px 0; border-bottom: 1px solid #2e2050; }
+    .pass .mark { color: #5fd38d; }
+    .fail .mark { color: #ff6b6b; }
+    .skip .mark { color: #f5c542; }
+    .running .mark { color: #888; }
+    .ms { color: #777; }
+    .detail { color: #ff9b9b; white-space: pre-wrap; margin-left: 22px; }
+    .skip .detail { color: #f5c542; }
+    </style>
+  </head>
+  <body>
+    <h1>Connection tests</h1>
+    <div id="summary">Running...</div>
+    <div id="results"></div>
+    <script type="module" src="/src/tests/Connection.test.ts"></script>
+  </body>
+</html>

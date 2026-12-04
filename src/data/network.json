@@ -1,0 +1,31 @@
+{
+    "server": {
+        "protocol": "ws",
+        "host": "",
+        "port": 8080,
+        "path": "/games/{gameId}"
+    },
+    "session": {
+        "gameId": "coinflip",
+        "userId": "player-1",
+        "clientVersion": "0.1.0",
+        "persistSession": true,
+        "requestTimeoutMs": 10000,
+        "slowRequestMs": 2500
+    },
+    "heartbeat": {
+        "intervalMs": 5000,
+        "timeoutMs": 6000
+    },
+    "transport": {
+        "connectTimeoutMs": 5000,
+        "reconnect": {
+            "enabled": true,
+            "maxAttempts": 0,
+            "initialDelayMs": 500,
+            "maxDelayMs": 8000,
+            "backoffFactor": 2
+        }
+    },
+    "debug": true
+}
