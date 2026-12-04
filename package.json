@@ -8,7 +8,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@esotericsoftware/spine-pixi-v8": "^4.2.88",
     "gsap": "^3.13.0",
     "howler": "^2.2.4",
     "pixi.js": "^8.11.0"

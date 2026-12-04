@@ -12,12 +12,9 @@
                     "src":"assets/bitmapFonts/grobold.fnt"
                 },
                 {
-                    "alias":"european_json",
-                    "src":"assets/spineAnimations/European.json"
-                },
-                {
-                    "alias":"european_atlas",
-                    "src":"assets/spineAnimations/European.atlas"
+                    "alias":"analogue_pro_black",
+                    "src":"assets/fonts/AnaloguePro-Black.ttf",
+                    "data": { "family": "Analogue Pro Black" }
                 }
             ]
         },
@@ -27,6 +24,10 @@
                 {
                     "alias":"game_atlas",
                     "src":"assets/atlas/game_atlas.json"
+                },
+                {
+                    "alias":"coin_animation",
+                    "src":"assets/spritesheets/coin_animation.json"
                 },
                 {
                     "alias":"futura_bold",

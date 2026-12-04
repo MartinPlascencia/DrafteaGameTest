@@ -1,6 +1,5 @@
 import { Application } from 'pixi.js';
 import gsap from 'gsap';
-import '@esotericsoftware/spine-pixi-v8';
 import SceneManager from './core/SceneManager';
 import PreloadScene from './scenes/PreloadScene';
 import MainScene from './scenes/MainScene';

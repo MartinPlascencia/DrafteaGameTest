@@ -1,0 +1,243 @@
+{"frames": {
+
+"end_heads-0":
+{
+	"frame": {"x":574,"y":547,"w":67,"h":267},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":67,"h":267},
+	"sourceSize": {"w":67,"h":267}
+},
+"end_heads-1":
+{
+	"frame": {"x":447,"y":1,"w":196,"h":267},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":196,"h":267},
+	"sourceSize": {"w":196,"h":267}
+},
+"end_heads-2":
+{
+	"frame": {"x":645,"y":1,"w":139,"h":266},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":139,"h":266},
+	"sourceSize": {"w":139,"h":266}
+},
+"end_heads-3":
+{
+	"frame": {"x":786,"y":1,"w":241,"h":265},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":241,"h":265},
+	"sourceSize": {"w":241,"h":265}
+},
+"end_heads-4":
+{
+	"frame": {"x":580,"y":270,"w":258,"h":266},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":258,"h":266},
+	"sourceSize": {"w":258,"h":266}
+},
+"end_tails-0":
+{
+	"frame": {"x":801,"y":538,"w":133,"h":255},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":133,"h":255},
+	"sourceSize": {"w":133,"h":255}
+},
+"end_tails-1":
+{
+	"frame": {"x":643,"y":538,"w":156,"h":255},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":156,"h":255},
+	"sourceSize": {"w":156,"h":255}
+},
+"end_tails-2":
+{
+	"frame": {"x":936,"y":520,"w":198,"h":254},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":198,"h":254},
+	"sourceSize": {"w":198,"h":254}
+},
+"end_tails-3":
+{
+	"frame": {"x":1029,"y":1,"w":70,"h":251},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":70,"h":251},
+	"sourceSize": {"w":70,"h":251}
+},
+"end_tails-4":
+{
+	"frame": {"x":936,"y":268,"w":244,"h":250},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":244,"h":250},
+	"sourceSize": {"w":244,"h":250}
+},
+"loop-0":
+{
+	"frame": {"x":208,"y":870,"w":144,"h":205},
+	"rotated": true,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":144,"h":205},
+	"sourceSize": {"w":144,"h":205}
+},
+"loop-1":
+{
+	"frame": {"x":1,"y":899,"w":124,"h":205},
+	"rotated": true,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":124,"h":205},
+	"sourceSize": {"w":124,"h":205}
+},
+"loop-2":
+{
+	"frame": {"x":622,"y":816,"w":195,"h":206},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":195,"h":206},
+	"sourceSize": {"w":195,"h":206}
+},
+"loop-3":
+{
+	"frame": {"x":415,"y":832,"w":171,"h":205},
+	"rotated": true,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":171,"h":205},
+	"sourceSize": {"w":171,"h":205}
+},
+"loop-4":
+{
+	"frame": {"x":941,"y":776,"w":192,"h":202},
+	"rotated": true,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":192,"h":202},
+	"sourceSize": {"w":192,"h":202}
+},
+"loop-5":
+{
+	"frame": {"x":1101,"y":1,"w":57,"h":203},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":57,"h":203},
+	"sourceSize": {"w":57,"h":203}
+},
+"loop-6":
+{
+	"frame": {"x":819,"y":795,"w":120,"h":203},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":120,"h":203},
+	"sourceSize": {"w":120,"h":203}
+},
+"loop-7":
+{
+	"frame": {"x":840,"y":268,"w":57,"h":203},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":57,"h":203},
+	"sourceSize": {"w":57,"h":203}
+},
+"start_heads-0":
+{
+	"frame": {"x":110,"y":1,"w":266,"h":282},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":266,"h":282},
+	"sourceSize": {"w":266,"h":282}
+},
+"start_heads-1":
+{
+	"frame": {"x":79,"y":302,"w":203,"h":292},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":203,"h":292},
+	"sourceSize": {"w":203,"h":292}
+},
+"start_heads-2":
+{
+	"frame": {"x":1,"y":603,"w":151,"h":294},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":151,"h":294},
+	"sourceSize": {"w":151,"h":294}
+},
+"start_heads-3":
+{
+	"frame": {"x":1,"y":1,"w":107,"h":299},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":107,"h":299},
+	"sourceSize": {"w":107,"h":299}
+},
+"start_heads-4":
+{
+	"frame": {"x":1,"y":302,"w":76,"h":299},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":76,"h":299},
+	"sourceSize": {"w":76,"h":299}
+},
+"start_tails-0":
+{
+	"frame": {"x":315,"y":559,"w":257,"h":271},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":257,"h":271},
+	"sourceSize": {"w":257,"h":271}
+},
+"start_tails-1":
+{
+	"frame": {"x":382,"y":275,"w":196,"h":270},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":196,"h":270},
+	"sourceSize": {"w":196,"h":270}
+},
+"start_tails-2":
+{
+	"frame": {"x":154,"y":596,"w":159,"h":272},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":159,"h":272},
+	"sourceSize": {"w":159,"h":272}
+},
+"start_tails-3":
+{
+	"frame": {"x":284,"y":285,"w":96,"h":272},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":96,"h":272},
+	"sourceSize": {"w":96,"h":272}
+},
+"start_tails-4":
+{
+	"frame": {"x":378,"y":1,"w":67,"h":272},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":67,"h":272},
+	"sourceSize": {"w":67,"h":272}
+}},
+"animations": {
+	"end_heads": ["end_heads-0", "end_heads-2", "end_heads-1", "end_heads-3", "end_heads-4"],
+	"end_tails": ["end_tails-3", "end_tails-0", "end_tails-1", "end_tails-2", "end_tails-4"],
+	"loop": ["loop-4", "loop-0", "loop-5", "loop-1", "loop-2", "loop-6", "loop-7", "loop-3"],
+	"start_heads": ["start_heads-0", "start_heads-1", "start_heads-2", "start_heads-3", "start_heads-4"],
+	"start_tails": ["start_tails-0", "start_tails-1", "start_tails-2", "start_tails-3", "start_tails-4"]
+},
+"meta": {
+	"app": "https://www.codeandweb.com/texturepacker",
+	"version": "1.1",
+	"image": "coin_animation.webp",
+	"format": "RGBA8888",
+	"size": {"w":1181,"h":1024},
+	"scale": "1",
+	"smartupdate": "$TexturePacker:SmartUpdate:721ee2d5a7863b907e6a227d689d48b4:e9cd313deaece0162e89d7b2ae569628:1657de0819bd8355d72a1bf145202e4e$"
+}
+}

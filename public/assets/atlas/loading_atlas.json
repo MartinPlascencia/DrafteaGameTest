@@ -1,36 +1,44 @@
 {"frames": {
 
-"play_btn":
+"draftea-continue-button":
 {
-	"frame": {"x":1,"y":1,"w":514,"h":241},
+	"frame": {"x":1,"y":1,"w":588,"h":176},
 	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":514,"h":241},
-	"sourceSize": {"w":514,"h":241}
+	"trimmed": true,
+	"spriteSourceSize": {"x":6,"y":12,"w":588,"h":176},
+	"sourceSize": {"w":600,"h":200}
 },
-"progress_bar":
+"draftea-loading-fill":
 {
-	"frame": {"x":517,"y":1,"w":850,"h":102},
+	"frame": {"x":1,"y":179,"w":846,"h":52},
 	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":850,"h":102},
-	"sourceSize": {"w":850,"h":102}
+	"trimmed": true,
+	"spriteSourceSize": {"x":27,"y":28,"w":846,"h":52},
+	"sourceSize": {"w":900,"h":107}
 },
-"progress_bar_fill":
+"draftea_logo":
 {
-	"frame": {"x":517,"y":105,"w":850,"h":102},
+	"frame": {"x":849,"y":96,"w":600,"h":138},
 	"rotated": false,
 	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":850,"h":102},
-	"sourceSize": {"w":850,"h":102}
+	"spriteSourceSize": {"x":0,"y":0,"w":600,"h":138},
+	"sourceSize": {"w":600,"h":138}
+},
+"loading_bar_frame":
+{
+	"frame": {"x":591,"y":1,"w":888,"h":93},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":6,"y":7,"w":888,"h":93},
+	"sourceSize": {"w":900,"h":107}
 }},
 "meta": {
 	"app": "https://www.codeandweb.com/texturepacker",
 	"version": "1.1",
-	"image": "loading_atlas.png",
+	"image": "loading_atlas.webp",
 	"format": "RGBA8888",
-	"size": {"w":1368,"h":243},
+	"size": {"w":1480,"h":235},
 	"scale": "1",
-	"smartupdate": "$TexturePacker:SmartUpdate:b093336167514bd97b4f14cdbf8cd4cb:3059a740109d8be62c83a186668af2fa:77d5cc85d3595b5b07fcdde1bc23da4f$"
+	"smartupdate": "$TexturePacker:SmartUpdate:337ea1f5ee240d72b8ddc6efba8a5047:6fb7f9a02a1320911edc102a52c6d269:2fd9b1ac49c021770b5aa2b06e7d2126$"
 }
 }

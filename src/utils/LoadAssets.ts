@@ -1,5 +1,4 @@
 import {AssetsManifest, Assets} from 'pixi.js';
-import '@esotericsoftware/spine-pixi-v8';
 export default class LoadAssets {
 
     public async loadManifest(manifest: AssetsManifest): Promise<void> {
