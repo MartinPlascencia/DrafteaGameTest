@@ -42,7 +42,7 @@ export default class PlaneBasicAnimations {
         });
     }
 
-    static unpopObject(object: Container | Sprite): void {
+    static unpopObject(object: Container | Sprite, callback?: () => void): void {
         const originalScale = object.scale.x;
         gsap.to(object.scale, {
             x: 0,
@@ -52,6 +52,7 @@ export default class PlaneBasicAnimations {
             onComplete: () => {
                 object.alpha = 0;
                 object.scale.set(originalScale);
+                callback?.();
             }
         });
     }

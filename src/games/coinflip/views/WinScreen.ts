@@ -1,0 +1,163 @@
+import { Container, Graphics, Text } from 'pixi.js';
+import gsap from 'gsap';
+import ScaledContainer from '../../../helpers/Scale/ScaledContainer';
+import ShapeButton from '../../../helpers/ShapeButton';
+import SplashParticles from '../../../utils/SplashParticles';
+import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
+import { ParticlesData } from '../../../types/game';
+import { COLORS, FLIP_STYLE, formatMoney, textStyle } from './theme';
+
+const PANEL = { width: 720, height: 720 };
+const COUNT_UP_SECONDS = 1.4;
+const COIN_BURSTS = { times: 5, secondsBetween: 0.3 };
+
+export type WinInfo = {
+    /** What the server paid. */
+    payout: number,
+    /** The multiplier the server applied. */
+    multiplier: number,
+};
+
+/**
+ * Win celebration: dimmed screen, bursts of spinning coins, "YOU WIN!", the payout counting up,
+ * the applied multiplier and a CLAIM button. Shows only numbers it is given (the server's round);
+ * it computes nothing. Call update(deltaTime) every frame.
+ */
+export default class WinScreen extends Container {
+    /** CLAIM pressed. The screen is already closing. */
+    public onClaim?: () => void;
+
+    private _backdrop: Graphics = new Graphics();
+    private _coins: SplashParticles = new SplashParticles();
+    private _panel: ScaledContainer = new ScaledContainer();
+    private _content: Container = new Container();
+    private _amount: Text;
+    private _multiplier: Text;
+    private _claim: ShapeButton;
+    private _counter = { value: 0 };
+    private _screen = { width: 0, height: 0 };
+
+    constructor() {
+        super();
+        this.visible = false;
+
+        this._backdrop.eventMode = 'static'; // blocks taps on the game underneath
+        this.addChild(this._backdrop);
+        // Coins fly out from behind the panel.
+        this.addChild(this._coins);
+
+        this._panel.scaler.setSizes({
+            portraitPosition: { x: 0.5, y: 0.45 }, portraitSize: { x: 0.92, y: 0.6 },
+            landscapePosition: { x: 0.5, y: 0.5 }, landscapeSize: { x: 0.6, y: 0.85 },
+        });
+        this._panel.scaler.setOriginalSize(PANEL.width, PANEL.height);
+        this._panel.addChild(this._content);
+        this.addChild(this._panel);
+
+        const title = new Text({ text: 'YOU WIN!', style: textStyle(120) });
+        title.anchor.set(0.5);
+        title.y = -230;
+
+        this._amount = new Text({ text: '0.00', style: textStyle(140, COLORS.multiplier) });
+        this._amount.anchor.set(0.5);
+        this._amount.y = -60;
+
+        const caption = new Text({ text: 'MULTIPLIER', style: textStyle(34, COLORS.textMuted) });
+        caption.anchor.set(0.5);
+        caption.y = 70;
+        this._multiplier = new Text({ text: '', style: textStyle(64) });
+        this._multiplier.anchor.set(0.5);
+        this._multiplier.y = 125;
+
+        this._claim = new ShapeButton({
+            width: 380, height: 124, style: FLIP_STYLE,
+            text: 'CLAIM', textStyle: textStyle(64),
+            onClick: () => this.claim(),
+        });
+        this._claim.y = 280;
+
+        this._content.addChild(title, this._amount, caption, this._multiplier, this._claim);
+    }
+
+    public get isShowing(): boolean {
+        return this.visible;
+    }
+
+    public show(win: WinInfo): void {
+        this.visible = true;
+        this.alpha = 1;
+        this._claim.enabled = true;
+        this._multiplier.text = `x${win.multiplier.toFixed(2)}`;
+
+        // Payout counts up from 0 (the final value is exactly the server's payout).
+        gsap.killTweensOf(this._counter);
+        this._counter.value = 0;
+        this._setAmount(0);
+        gsap.to(this._counter, {
+            value: win.payout,
+            duration: COUNT_UP_SECONDS,
+            ease: 'power2.out',
+            onUpdate: () => this._setAmount(this._counter.value),
+            onComplete: () => {
+                this._setAmount(win.payout);
+                PlaneBasicAnimations.wiggleObject(this._amount, 0.15, 1.15);
+            },
+        });
+
+        PlaneBasicAnimations.popObject(this._content);
+        const center = { x: this._screen.width / 2, y: this._screen.height * 0.45 };
+        this._coins.showMultipleSplashParticles(this._coinSplash(), center, COIN_BURSTS.times, COIN_BURSTS.secondsBetween);
+    }
+
+    /** Closes the screen and reports the claim. */
+    public claim(): void {
+        if (!this.visible || !this._claim.enabled) return;
+        this._claim.enabled = false;
+        this._coins.cancelPendingBursts();
+        gsap.killTweensOf(this._counter);
+        gsap.to(this, {
+            alpha: 0,
+            duration: 0.3,
+            onComplete: () => {
+                this.visible = false;
+                this.alpha = 1;
+            },
+        });
+        this.onClaim?.();
+    }
+
+    public update(deltaTime: number): void {
+        if (this.visible) this._coins.updateParticles(deltaTime);
+    }
+
+    public resize(width: number, height: number): void {
+        this._screen.width = width;
+        this._screen.height = height;
+        this._backdrop.clear().rect(0, 0, width, height).fill({ color: COLORS.backdrop, alpha: 0.75 });
+        this._panel.scaler.resize(width, height);
+    }
+
+    private _setAmount(value: number): void {
+        this._amount.text = formatMoney(value);
+    }
+
+    /** Spinning coins (coin.json, frames coin_00..coin_19), sized for this screen. */
+    private _coinSplash(): ParticlesData {
+        const unit = Math.min(this._screen.width, this._screen.height);
+        const scale = (unit * 0.08) / 100; // coin frames are 100px
+        return {
+            id: 'coin_00',
+            frameId: 'coin_',
+            type: 'animation',
+            numberOfFrames: 20,
+            frameRate: 30,
+            speed: unit * 0.006,
+            numberOfParticles: 14,
+            scale: {
+                portrait: { from: scale * 0.7, to: scale * 1.2 },
+                landscape: { from: scale * 0.7, to: scale * 1.2 },
+            },
+            disappearSeconds: { min: 1.4, max: 2.2 },
+        };
+    }
+}

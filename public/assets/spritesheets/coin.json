@@ -1,0 +1,175 @@
+{"frames": {
+
+"coin_00":
+{
+	"frame": {"x":1,"y":195,"w":95,"h":94},
+	"rotated": true,
+	"trimmed": true,
+	"spriteSourceSize": {"x":3,"y":3,"w":95,"h":94},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_01":
+{
+	"frame": {"x":1,"y":1,"w":94,"h":95},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":5,"y":3,"w":94,"h":95},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_02":
+{
+	"frame": {"x":97,"y":1,"w":92,"h":96},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":7,"y":2,"w":92,"h":96},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_03":
+{
+	"frame": {"x":97,"y":197,"w":89,"h":96},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":10,"y":2,"w":89,"h":96},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_04":
+{
+	"frame": {"x":191,"y":101,"w":84,"h":97},
+	"rotated": true,
+	"trimmed": true,
+	"spriteSourceSize": {"x":14,"y":1,"w":84,"h":97},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_05":
+{
+	"frame": {"x":278,"y":187,"w":80,"h":99},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":18,"y":0,"w":80,"h":99},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_06":
+{
+	"frame": {"x":361,"y":1,"w":70,"h":100},
+	"rotated": true,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":0,"w":70,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_07":
+{
+	"frame": {"x":360,"y":203,"w":60,"h":100},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":26,"y":0,"w":60,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_08":
+{
+	"frame": {"x":422,"y":205,"w":47,"h":100},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":30,"y":0,"w":47,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_09":
+{
+	"frame": {"x":471,"y":205,"w":33,"h":100},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":35,"y":0,"w":33,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_10":
+{
+	"frame": {"x":361,"y":73,"w":26,"h":100},
+	"rotated": true,
+	"trimmed": true,
+	"spriteSourceSize": {"x":36,"y":0,"w":26,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_11":
+{
+	"frame": {"x":463,"y":1,"w":34,"h":100},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":31,"y":0,"w":34,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_12":
+{
+	"frame": {"x":454,"y":103,"w":48,"h":100},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":22,"y":0,"w":48,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_13":
+{
+	"frame": {"x":391,"y":101,"w":61,"h":100},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":13,"y":0,"w":61,"h":100},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_14":
+{
+	"frame": {"x":290,"y":101,"w":72,"h":99},
+	"rotated": true,
+	"trimmed": true,
+	"spriteSourceSize": {"x":7,"y":0,"w":72,"h":99},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_15":
+{
+	"frame": {"x":278,"y":1,"w":81,"h":98},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":2,"y":1,"w":81,"h":98},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_16":
+{
+	"frame": {"x":191,"y":1,"w":85,"h":98},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":2,"y":1,"w":85,"h":98},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_17":
+{
+	"frame": {"x":188,"y":197,"w":88,"h":96},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":2,"y":2,"w":88,"h":96},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_18":
+{
+	"frame": {"x":97,"y":99,"w":92,"h":96},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":2,"y":2,"w":92,"h":96},
+	"sourceSize": {"w":100,"h":100}
+},
+"coin_19":
+{
+	"frame": {"x":1,"y":98,"w":94,"h":95},
+	"rotated": false,
+	"trimmed": true,
+	"spriteSourceSize": {"x":2,"y":2,"w":94,"h":95},
+	"sourceSize": {"w":100,"h":100}
+}},
+"animations": {
+	"coin": ["coin_00","coin_01","coin_02","coin_03","coin_04","coin_05","coin_06","coin_07","coin_08","coin_09","coin_10","coin_11","coin_12","coin_13","coin_14","coin_15","coin_16","coin_17","coin_18","coin_19"]
+},
+"meta": {
+	"app": "https://www.codeandweb.com/texturepacker",
+	"version": "1.1",
+	"image": "coin.png",
+	"format": "RGBA8888",
+	"size": {"w":505,"h":306},
+	"scale": "1",
+	"smartupdate": "$TexturePacker:SmartUpdate:362b868458c9bc5e2e2208c0b36e6f0d:8b37040aef59b0f67341d766d90866f3:37dcde439de7f7292f96409a4c62c08e$"
+}
+}

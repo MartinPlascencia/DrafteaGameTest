@@ -1,179 +1,158 @@
-import { Application, Container, Sprite, Assets } from "pixi.js";
+import { Container, Sprite, Assets, DestroyOptions, Texture } from "pixi.js";
 import { ParticlesData } from "../types/game";
 import gsap from "gsap";
 
+type Particle = {
+    sprite: Sprite;
+    vx: number;
+    vy: number;
+    rotation: number;
+    ignoreGravity: boolean;
+    alive: boolean;
+    /** Frame animation, per particle (several bursts with different textures can be alive at once). */
+    animation: { prefix: string; frameCount: number; frameTime: number; frame: number } | null;
+    /** Tweens owned by this particle (fade, coin flip), killed when it is recycled. */
+    timers: gsap.core.Tween[];
+    /** Next frame of the animation, killed when it is recycled. */
+    frameCall: gsap.core.Tween | null;
+};
+
+/**
+ * Bursts of sprites flying out from a point, with gravity, optional frame animation (e.g. a
+ * spinning coin: type "animation", frameId "coin_" -> coin_00, coin_01...) and fade-out.
+ * Screen-space: add it to the scene unscaled and give positions in its local space.
+ * Call updateParticles(deltaTime) every frame.
+ */
 export default class SplashParticles extends Container {
-    private _particles: {
-        sprite: Sprite;
-        vx: number;
-        vy: number;
-        rotation: number;
-        textureIndex: number;
-        ignoreGravity: boolean;
-    }[] = [];
+    private _particles: Particle[] = [];
+    private _pool: Particle[] = [];
+    private _pendingBursts: Set<gsap.core.Tween> = new Set();
 
-    private _pool: Sprite[] = [];
-    private _textureName: string = "";
-    private _numberOfFrames: number = 0;
-    private _frameRate: number = 0;
-
-    constructor() {
-        super();
-    }
-
-    public showSplashParticles(winParticlesData: ParticlesData, position: { x: number; y: number }): void {
-        const isAnimation = winParticlesData.type === "animation";
-        this._textureName = winParticlesData.frameId || winParticlesData.id;
-
-        if (isAnimation) {
-            this._numberOfFrames = winParticlesData.numberOfFrames || 16;
-            this._frameRate = winParticlesData.frameRate ? 1 / winParticlesData.frameRate : 0.02;
-        }
+    public showSplashParticles(data: ParticlesData, position: { x: number; y: number }): void {
+        const isAnimation = data.type === "animation";
+        const prefix = data.frameId || data.id;
+        const frameCount = data.numberOfFrames || 16;
+        const frameTime = data.frameRate ? 1 / data.frameRate : 0.02;
 
         const isPortrait = window.innerHeight > window.innerWidth;
-        const particlesScale = isPortrait ? winParticlesData.scale.portrait : winParticlesData.scale.landscape;
-        for (let i = 0; i < winParticlesData.numberOfParticles; i++) {
+        const particlesScale = isPortrait ? data.scale.portrait : data.scale.landscape;
+
+        for (let i = 0; i < data.numberOfParticles; i++) {
             const particle = this._getParticle();
-            particle.texture = Assets.get(isAnimation ? this._textureName + "00" : winParticlesData.id);
-            particle.alpha = 1;
-
-
-            const randomScale =
-                particlesScale.from +
-                Math.random() * (particlesScale.to - particlesScale.from);
-            particle.scale.set(randomScale);
-            particle.x = position.x;
-            particle.y = position.y;
+            const sprite = particle.sprite;
+            sprite.alpha = 1;
+            sprite.rotation = 0;
+            sprite.scale.set(particlesScale.from + Math.random() * (particlesScale.to - particlesScale.from));
+            sprite.position.set(position.x, position.y);
 
             const angle = Math.random() * 2 * Math.PI;
-            const speed = winParticlesData.speed * Math.random() * 3;
-            const vx = Math.cos(angle) * speed;
-            const vy = Math.sin(angle) * speed;
-
-            const particleData = {
-                sprite: particle,
-                vx: vx,
-                vy: vy,
-                ignoreGravity: winParticlesData.ignoreGravity || false,
-                rotation: Math.random() * 0.1,
-                textureIndex: Math.floor(Math.random() * 16),
-            };
+            const speed = data.speed * Math.random() * 3;
+            particle.vx = Math.cos(angle) * speed;
+            particle.vy = Math.sin(angle) * speed;
+            particle.rotation = isAnimation ? 0 : Math.random() * 0.1;
+            particle.ignoreGravity = data.ignoreGravity || false;
+            particle.alive = true;
 
             if (isAnimation) {
-                this._animateParticle(particleData);
+                // Random start frame, so the coins don't spin in sync.
+                particle.animation = { prefix, frameCount, frameTime, frame: Math.floor(Math.random() * frameCount) };
+                this._animateParticle(particle);
+            } else {
+                particle.animation = null;
+                sprite.texture = Assets.get<Texture>(data.id);
             }
-            if (winParticlesData.isCoin) {
-                this._animateCoinParticle(particleData);
+
+            if (data.isCoin) {
+                particle.timers.push(gsap.to(sprite.scale, { x: 0, yoyo: true, repeat: -1, duration: 0.2 }));
             }
 
-            this._particles.push(particleData);
+            this._particles.push(particle);
 
-            if (winParticlesData.disappearSeconds) {
-                const minTime = winParticlesData.disappearSeconds.min; // seconds
-                const maxTime = winParticlesData.disappearSeconds.max; // seconds
-                const disappearTime = minTime + Math.random() * (maxTime - minTime);
-
-                gsap.to(particle, {
+            if (data.disappearSeconds) {
+                const { min, max } = data.disappearSeconds;
+                particle.timers.push(gsap.to(sprite, {
                     alpha: 0,
                     duration: 0.4,
-                    delay: disappearTime,
-                    onComplete: () => {
-                        particle.alpha = 0;
-
-                        // Clean particle from array
-                        const index = this._particles.indexOf(particleData);
-                        if (index !== -1) this._particles.splice(index, 1);
-                        this._pool.push(particle);
-                    },
-                });
-            }            
+                    delay: min + Math.random() * (max - min),
+                    onComplete: () => this._recycle(particle),
+                }));
+            }
         }
-    }
-
-    private _animateCoinParticle(particleData: {
-        sprite: Sprite;
-        vx: number;
-        vy: number;
-        rotation: number;
-        textureIndex: number;
-    }): void {
-        if (particleData.sprite.alpha === 0) return;
-        gsap.to(particleData.sprite.scale, {
-            x: 0,
-            yoyo: true,
-            repeat: -1,
-            duration: 0.2,
-        });
-
     }
 
     public showMultipleSplashParticles(
-        winParticlesData: ParticlesData,
+        data: ParticlesData,
         position: { x: number; y: number },
         numberOfTimes: number,
         timeBetween: number
     ): void {
-        let delay = 0;
         for (let i = 0; i < numberOfTimes; i++) {
-            gsap.delayedCall(delay, () => {
-                this.showSplashParticles(winParticlesData, position);
+            const call = gsap.delayedCall(i * timeBetween, () => {
+                this._pendingBursts.delete(call);
+                this.showSplashParticles(data, position);
             });
-            delay += timeBetween;
+            this._pendingBursts.add(call);
         }
     }
 
-    private _getParticle(): Sprite {
-        let particle = this._pool.length > 0 ? this._pool.pop() : null;
-
-        if (!particle) {
-            particle = new Sprite();
-            particle.eventMode = 'none';
-            particle.anchor.set(0.5);
-            this.addChild(particle);
-        }
-
-        return particle;
-    }
-
-    private _animateParticle(particleData: {
-        sprite: Sprite;
-        vx: number;
-        vy: number;
-        rotation: number;
-        textureIndex: number;
-    }): void {
-        if (particleData.sprite.alpha === 0) return;
-
-        const index = particleData.textureIndex >= 10 ? particleData.textureIndex : "0" + particleData.textureIndex;
-        particleData.sprite.texture = Assets.get(this._textureName + index);
-
-        particleData.textureIndex++;
-        if (particleData.textureIndex > this._numberOfFrames) {
-            particleData.textureIndex = 0;
-        }
-
-        gsap.delayedCall(this._frameRate, () => {
-            this._animateParticle(particleData);
-        });
+    /** Stops bursts that haven't started yet (the particles already flying finish normally). */
+    public cancelPendingBursts(): void {
+        this._pendingBursts.forEach(call => call.kill());
+        this._pendingBursts.clear();
     }
 
     public updateParticles(deltaTime: number): void {
+        const bottom = window.innerHeight * 1.2;
         for (let i = this._particles.length - 1; i >= 0; i--) {
             const p = this._particles[i];
-
             p.sprite.x += p.vx * 0.7 * deltaTime;
             p.sprite.y += p.vy * deltaTime;
             p.sprite.rotation += p.rotation * deltaTime;
-            if (!p.ignoreGravity) {
-                p.vy += 0.2 * deltaTime; // gravity
-            }
+            if (!p.ignoreGravity) p.vy += 0.2 * deltaTime; // gravity
 
-            // Auto-remove if off screen
-            if (p.sprite.y > window.innerHeight * 1.2) {
-                this._pool.push(p.sprite);
-                p.sprite.alpha = 0;
-                this._particles.splice(i, 1);
-            }
+            if (p.sprite.y > bottom) this._recycle(p);
         }
+    }
+
+    public destroy(options?: DestroyOptions): void {
+        this.cancelPendingBursts();
+        [...this._particles].forEach(p => this._recycle(p));
+        super.destroy(options);
+    }
+
+    private _animateParticle(particle: Particle): void {
+        const animation = particle.animation;
+        if (!particle.alive || !animation) return;
+        const index = animation.frame < 10 ? `0${animation.frame}` : `${animation.frame}`;
+        const texture = Assets.get<Texture>(animation.prefix + index);
+        if (texture) particle.sprite.texture = texture;
+        animation.frame = (animation.frame + 1) % animation.frameCount;
+        particle.frameCall = gsap.delayedCall(animation.frameTime, () => this._animateParticle(particle));
+    }
+
+    /** Back to the pool. Safe to call twice (off-screen and fade-out can both trigger it). */
+    private _recycle(particle: Particle): void {
+        if (!particle.alive) return;
+        particle.alive = false;
+        particle.timers.forEach(timer => timer.kill());
+        particle.timers = [];
+        particle.frameCall?.kill();
+        particle.frameCall = null;
+        particle.animation = null;
+        gsap.killTweensOf(particle.sprite.scale);
+        particle.sprite.alpha = 0;
+        const index = this._particles.indexOf(particle);
+        if (index !== -1) this._particles.splice(index, 1);
+        this._pool.push(particle);
+    }
+
+    private _getParticle(): Particle {
+        const pooled = this._pool.pop();
+        if (pooled) return pooled;
+        const sprite = new Sprite();
+        sprite.eventMode = 'none';
+        sprite.anchor.set(0.5);
+        this.addChild(sprite);
+        return { sprite, vx: 0, vy: 0, rotation: 0, ignoreGravity: false, alive: false, animation: null, timers: [], frameCall: null };
     }
 }

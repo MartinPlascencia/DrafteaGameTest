@@ -1,5 +1,7 @@
-import { Container, Sprite, Graphics, Assets, FillGradient } from 'pixi.js';
+import { Container, Sprite, Graphics, Assets } from 'pixi.js';
 import BaseScene from '../core/BaseScene';
+import GradientBackground from '../helpers/GradientBackground';
+import { BRAND_COLORS } from '../data/colors';
 import ScaledContainer from '../helpers/Scale/ScaledContainer';
 import { UIAssetConfig } from '../types/game';
 import ScaledSprite from '../helpers/Scale/ScaledSprite';
@@ -12,9 +14,6 @@ import { MAIN_TEXT_STYLE } from '../data/fonts';
 import assets from '../data/assets.json';
 
 import sound from '../utils/Sound';
-
-/** Background gradient, left to right. */
-const BACKGROUND_COLORS = { left: 0x000000, right: 0x5a12c4 };
 
 /**
  * Where each group sits on screen and how much of it it may take (fractions of the screen), per orientation.
@@ -43,8 +42,7 @@ const BAR_LAYOUT = {
 };
 
 export default class PreloadScene extends BaseScene {
-    private _background!: Graphics;
-    private _backgroundGradient!: FillGradient;
+    private _background!: GradientBackground;
     private _logo!: ScaledSprite;
     private _barContainer!: ScaledContainer;
     private _buttonContainer!: ScaledContainer;
@@ -150,24 +148,9 @@ export default class PreloadScene extends BaseScene {
     }
 
     private _createBackground(): void {
-        // textureSpace 'local': 0..1 across the shape, so the gradient stretches with any screen size.
-        this._backgroundGradient = new FillGradient({
-            type: 'linear',
-            start: { x: 0, y: 0 },
-            end: { x: 1, y: 0 },
-            colorStops: [
-                { offset: 0, color: BACKGROUND_COLORS.left },
-                { offset: 1, color: BACKGROUND_COLORS.right },
-            ],
-            textureSpace: 'local',
-        });
-        this._background = new Graphics();
-        this._drawBackground(this.app.screen.width, this.app.screen.height);
+        this._background = new GradientBackground(BRAND_COLORS.preloadBackground);
+        this._background.resize(this.app.screen.width, this.app.screen.height);
         this.addChild(this._background);
-    }
-
-    private _drawBackground(width: number, height: number): void {
-        this._background.clear().rect(0, 0, width, height).fill(this._backgroundGradient);
     }
 
     private _createLogo(): void {
@@ -202,13 +185,10 @@ export default class PreloadScene extends BaseScene {
 
     public resize(width: number, height: number): void {
         if (!this._background) return;
-        this._drawBackground(width, height);
+        this._background.resize(width, height);
         this._logo.scaler.resize(width, height);
         this._barContainer.scaler.resize(width, height);
         this._buttonContainer.scaler.resize(width, height);
     }
 
-    public onExit(): void {
-        this._backgroundGradient?.destroy();
-    }
 }
