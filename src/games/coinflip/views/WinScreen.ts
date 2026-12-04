@@ -9,7 +9,9 @@ import { COLORS, FLIP_STYLE, formatMoney, textStyle } from './theme';
 
 const PANEL = { width: 720, height: 720 };
 const COUNT_UP_SECONDS = 1.4;
-const COIN_BURSTS = { times: 5, secondsBetween: 0.3 };
+const COIN_BURSTS = { times: 7, secondsBetween: 0.3 };
+/** Where the coins burst from, as a fraction of the screen height (above the panel's centre). */
+const COIN_BURST_Y = 0.2;
 
 export type WinInfo = {
     /** What the server paid. */
@@ -43,8 +45,7 @@ export default class WinScreen extends Container {
 
         this._backdrop.eventMode = 'static'; // blocks taps on the game underneath
         this.addChild(this._backdrop);
-        // Coins fly out from behind the panel.
-        this.addChild(this._coins);
+        // The coins are not a child: the scene puts `coinLayer` in front of everything (see coinLayer).
 
         this._panel.scaler.setSizes({
             portraitPosition: { x: 0.5, y: 0.45 }, portraitSize: { x: 0.92, y: 0.6 },
@@ -79,11 +80,27 @@ export default class WinScreen extends Container {
         this._content.addChild(title, this._amount, caption, this._multiplier, this._claim);
     }
 
-    public get isShowing(): boolean {
-        return this.visible;
+    /**
+     * The flying coins. Not part of this container, so the scene can put them in front of everything
+     * (confetti included). Add it to the scene once; it is screen-space like this screen.
+     */
+    public get coinLayer(): SplashParticles {
+        return this._coins;
     }
 
+    /** Fully closed (the fade after CLAIM finished). */
+    public onClosed?: () => void;
+
+    /** Waiting for CLAIM. False as soon as CLAIM is pressed, even while the screen fades out. */
+    public get isShowing(): boolean {
+        return this.visible && !this._closing;
+    }
+
+    private _closing: boolean = false;
+
     public show(win: WinInfo): void {
+        gsap.killTweensOf(this);
+        this._closing = false;
         this.visible = true;
         this.alpha = 1;
         this._claim.enabled = true;
@@ -105,13 +122,14 @@ export default class WinScreen extends Container {
         });
 
         PlaneBasicAnimations.popObject(this._content);
-        const center = { x: this._screen.width / 2, y: this._screen.height * 0.45 };
+        const center = { x: this._screen.width / 2, y: this._screen.height * COIN_BURST_Y };
         this._coins.showMultipleSplashParticles(this._coinSplash(), center, COIN_BURSTS.times, COIN_BURSTS.secondsBetween);
     }
 
     /** Closes the screen and reports the claim. */
     public claim(): void {
-        if (!this.visible || !this._claim.enabled) return;
+        if (!this.visible || this._closing || !this._claim.enabled) return;
+        this._closing = true;
         this._claim.enabled = false;
         this._coins.cancelPendingBursts();
         gsap.killTweensOf(this._counter);
@@ -121,13 +139,16 @@ export default class WinScreen extends Container {
             onComplete: () => {
                 this.visible = false;
                 this.alpha = 1;
+                this._closing = false;
+                this.onClosed?.();
             },
         });
         this.onClaim?.();
     }
 
     public update(deltaTime: number): void {
-        if (this.visible) this._coins.updateParticles(deltaTime);
+        // Always: coins already flying finish their fall after CLAIM closes the screen.
+        this._coins.updateParticles(deltaTime);
     }
 
     public resize(width: number, height: number): void {
@@ -151,7 +172,10 @@ export default class WinScreen extends Container {
             type: 'animation',
             numberOfFrames: 20,
             frameRate: 30,
-            speed: unit * 0.006,
+            frameRateVariation: 0.4,
+            randomDirection: true,
+            randomAngle: true,
+            speed: unit * 0.009,
             numberOfParticles: 14,
             scale: {
                 portrait: { from: scale * 0.7, to: scale * 1.2 },

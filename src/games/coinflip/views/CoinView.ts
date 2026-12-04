@@ -1,4 +1,4 @@
-import { Assets, Container, Sprite, Spritesheet, Texture } from 'pixi.js';
+import { Assets, BlurFilter, Container, DestroyOptions, Sprite, Spritesheet, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { CoinSide } from '../../../types/coinflip';
 
@@ -21,8 +21,21 @@ const TIMING = {
     start: 33,
     loop: 40,
     end: [45, 55, 70, 90, 120],
-    /** Spin at least this long before landing, even if the result is already known. */
-    minSpinMs: 900,
+    /** Full turns of the loop before landing, even if the result is already known (Turbo skips them). */
+    minLoops: 2,
+};
+
+/** Playback speed while Turbo is on. */
+const TURBO_SPEED = 4;
+
+/** Horizontal motion blur while the coin spins on the loop. */
+const BLUR = {
+    loopStrengthX: 10,
+    /** Seconds to blend in when the loop starts / out when it ends (divided by speed). */
+    inSeconds: 0.25,
+    outSeconds: 0.2,
+    /** Blur passes: 2 is plenty for a fast spin and cheap on low-end phones. */
+    quality: 2,
 };
 
 type Phase = 'idle' | 'start' | 'loop' | 'end';
@@ -42,8 +55,11 @@ export default class CoinView extends Container {
     /** Height of a face-on coin, in this view's units. */
     public static readonly COIN_HEIGHT = 280;
 
-    /** Playback speed multiplier (Turbo: > 1). */
+    /** Playback speed multiplier (Turbo sets it). */
     public speed: number = 1;
+    private _turbo: boolean = false;
+    /** Loop frames shown in this spin, to count full turns. */
+    private _loopFrames: number = 0;
 
     private _sheet: Spritesheet;
     private _sprite: Sprite;
@@ -56,6 +72,8 @@ export default class CoinView extends Container {
     private _spinTime: number = 0;
     private _result: CoinSide | null = null;
     private _landed: (() => void) | null = null;
+    /** Only attached while it has strength, so the resting coin costs no filter pass. */
+    private _blur: BlurFilter = new BlurFilter({ strengthX: 0, strengthY: 0, quality: BLUR.quality });
 
     constructor() {
         super();
@@ -92,12 +110,31 @@ export default class CoinView extends Container {
         if (this.isSpinning) return;
         this._result = null;
         this._spinTime = 0;
+        this._loopFrames = 0;
+        this._turbo = false;
+        this.speed = 1;
         this._phase = 'start';
         this._setClip(`start_${this._side}`, 0);
     }
 
+    /** Turbo is possible: spinning, the result is known, and it isn't already on. */
+    public get canTurbo(): boolean {
+        return this.isSpinning && this._result !== null && !this._turbo;
+    }
+
     /**
-     * Lands on `result` as soon as the spin reaches the right point (and has lasted minSpinMs).
+     * Speeds the rest of the flip up and skips the remaining minimum loops. Only once the result is
+     * known (land() was called): it changes the timing, never the side the coin lands on.
+     */
+    public turbo(): boolean {
+        if (!this.canTurbo) return false;
+        this._turbo = true;
+        this.speed = TURBO_SPEED;
+        return true;
+    }
+
+    /**
+     * Lands on `result` once the spin reaches the right point (after TIMING.minLoops full turns).
      * Resolves when the coin is resting on that side.
      */
     public land(result: CoinSide): Promise<void> {
@@ -120,6 +157,7 @@ export default class CoinView extends Container {
         this._phase = 'idle';
         this._result = null;
         this._setClip(`start_${this._side}`, 0);
+        this._tweenBlur(0, 0);
         const landed = this._landed;
         this._landed = null;
         landed?.();
@@ -152,17 +190,21 @@ export default class CoinView extends Container {
             } else {
                 this._phase = 'loop';
                 this._setClip('loop', LOOP_ENTRY[this._side]);
+                this._tweenBlur(BLUR.loopStrengthX, BLUR.inSeconds);
             }
             return;
         }
 
         if (this._phase === 'loop') {
-            const canLand = this._result !== null && this._spinTime >= TIMING.minSpinMs;
+            const loopsDone = this._loopFrames / this._frames.length;
+            const canLand = this._result !== null && (this._turbo || loopsDone >= TIMING.minLoops);
             if (canLand && this._frame === LOOP_EXIT[this._result!]) {
                 this._phase = 'end';
                 this._setClip(`end_${this._result!}`, 0);
+                this._tweenBlur(0, BLUR.outSeconds);
             } else {
                 this._showFrame((this._frame + 1) % this._frames.length);
+                this._loopFrames++;
             }
             return;
         }
@@ -185,6 +227,33 @@ export default class CoinView extends Container {
         const landed = this._landed;
         this._landed = null;
         landed?.();
+    }
+
+    /** Tweens the horizontal blur to `strengthX`. 0 seconds = immediately. */
+    private _tweenBlur(strengthX: number, seconds: number): void {
+        gsap.killTweensOf(this._blur);
+        if (strengthX > 0) this._sprite.filters = [this._blur];
+        const done = () => {
+            if (strengthX === 0) this._sprite.filters = null;
+        };
+        if (seconds <= 0) {
+            this._blur.strengthX = strengthX;
+            done();
+            return;
+        }
+        gsap.to(this._blur, {
+            strengthX,
+            duration: seconds / Math.max(this.speed, 0.01),
+            ease: strengthX > 0 ? 'power2.out' : 'power2.in',
+            onComplete: done,
+        });
+    }
+
+    public destroy(options?: DestroyOptions): void {
+        gsap.killTweensOf(this._blur);
+        this._sprite.filters = null;
+        this._blur.destroy();
+        super.destroy(options);
     }
 
     private _setClip(name: CoinClip, frame: number): void {

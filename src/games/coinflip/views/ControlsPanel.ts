@@ -26,7 +26,7 @@ export default class ControlsPanel extends ScaledContainer {
     constructor(side: CoinSide, bet: number) {
         super();
         this.flipButton = new ShapeButton({
-            shape: 'circle', width: FLIP_DIAMETER, style: FLIP_STYLE,
+            shape: 'circle', width: FLIP_DIAMETER, style: FLIP_STYLE, instant: true,
             text: 'FLIP', textStyle: textStyle(88), textMaxWidth: 0.7,
         });
         this.betControl = new BetControl(bet);

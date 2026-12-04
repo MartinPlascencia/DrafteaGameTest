@@ -1,4 +1,4 @@
-import { Assets, Container, Sprite, Spritesheet, Text } from 'pixi.js';
+import { Assets, Container, Sprite, Text, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import ScaledContainer from '../../../helpers/Scale/ScaledContainer';
 import { COLORS, formatMoney, textStyle } from './theme';
@@ -10,7 +10,7 @@ const DESIGN = { width: 420, height: 100 };
  * Balance, bottom left. Its origin is its bottom-left corner, so the scaler's screen position is
  * where that corner goes. Only shows numbers the server sent (setBalance(null) = not known yet).
  *
- * The icon is a coin face for now: swap the texture when the real icon is in an atlas (setIcon).
+ * Icon: the wallet, frame 'draftea-wallet-purple-glow' of game_atlas.
  */
 export default class BalanceView extends ScaledContainer {
     private _icon: Sprite;
@@ -24,8 +24,7 @@ export default class BalanceView extends ScaledContainer {
         const content = new Container();
         this.addChild(content);
 
-        const sheet = Assets.get<Spritesheet>('coin_animation');
-        this._icon = new Sprite(sheet.textures['start_heads-0']);
+        this._icon = new Sprite(Assets.get<Texture>('draftea-wallet-purple-glow'));
         this._icon.anchor.set(0, 1);
         this._fitIcon();
 

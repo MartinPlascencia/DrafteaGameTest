@@ -5,6 +5,7 @@ import PreloadScene from './scenes/PreloadScene';
 import MainScene from './scenes/MainScene';
 
 import sound from './utils/Sound';
+import coinFlipGame from './games/coinflip/CoinFlipGame';
 
 export default class Game {
     private _app!: Application;
@@ -25,6 +26,9 @@ export default class Game {
             antialias: true,
         });
         document.body.appendChild(this._app.canvas);
+
+        // Connect right away: the hello / welcome handshake runs while the loading screen loads assets.
+        coinFlipGame.start();
 
         this._sceneManager = new SceneManager(this._app);
         this._sceneManager

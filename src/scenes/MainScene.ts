@@ -1,4 +1,5 @@
-import { Graphics, Ticker } from 'pixi.js';
+import { Assets, Container, Graphics, Sprite, Texture, Ticker } from 'pixi.js';
+import gsap from 'gsap';
 import BaseScene from '../core/BaseScene';
 import GradientBackground from '../helpers/GradientBackground';
 import { BRAND_COLORS } from '../data/colors';
@@ -10,15 +11,15 @@ import CoinView from '../games/coinflip/views/CoinView';
 import ControlsPanel from '../games/coinflip/views/ControlsPanel';
 import BalanceView from '../games/coinflip/views/BalanceView';
 import BetWheelPopup from '../games/coinflip/views/BetWheelPopup';
-import { BET_LIMITS } from '../games/coinflip/views/theme';
 import { CoinSide, Quote, Round } from '../types/coinflip';
 import { ParticlesData } from '../types/game';
-import { CoinFlipBackend, BalanceSource } from '../games/coinflip/CoinFlipApi';
-import DemoCoinFlipBackend from '../games/coinflip/DemoServer';
-import { RequestError } from '../core/GameSession';
+import coinFlipGame from '../games/coinflip/CoinFlipGame';
+import RoundController, { ConnectionStatus, Notice, PresentInfo } from '../games/coinflip/RoundController';
 import WinScreen from '../games/coinflip/views/WinScreen';
 import MessageToast from '../games/coinflip/views/MessageToast';
+import ConnectionStatusView from '../games/coinflip/views/ConnectionStatusView';
 import sound from '../utils/Sound';
+import PlaneBasicAnimations from '../utils/PlaneBasicAnimations';
 
 /** Glow burst around the multiplier. `scale` = the controls' current screen scale. */
 function multiplierSplash(scale: number): ParticlesData {
@@ -34,19 +35,63 @@ function multiplierSplash(scale: number): ParticlesData {
     };
 }
 
+/** Seconds between the coin landing on a win and the win screen opening. */
+const WIN_REVEAL_DELAY = 1.8;
+
+/** Reward rays behind the coin on a win (frame 'rewardRays' of game_atlas). */
+const RAYS = {
+    /** Size relative to the coin's height. */
+    sizeVsCoin: 2.4,
+    /** Seconds per full turn. */
+    secondsPerTurn: 8,
+    inSeconds: 0.35,
+    outSeconds: 0.3,
+};
+
+/** Glow burst around the coin on a win. `scale` = the coin's current screen scale. */
+function coinWinSplash(scale: number): ParticlesData {
+    const size = { from: 0.5 * scale, to: 1.2 * scale };
+    return {
+        id: 'glow_circle',
+        type: 'image',
+        speed: 6 * scale,
+        numberOfParticles: 28,
+        ignoreGravity: true,
+        scale: { portrait: size, landscape: size },
+        disappearSeconds: { min: 0.35, max: 0.8 },
+    };
+}
+
+/** What each controller notice says to the player. Never implies a result the server didn't send. */
+function noticeText(notice: Notice): string {
+    switch (notice.kind) {
+        case 'flip_failed': return 'Flip failed. Your bet was not taken.';
+        case 'insufficient_balance': return 'Not enough balance for this bet';
+        case 'invalid_bet': return 'That bet is not allowed';
+        case 'quote_expired': return 'The multiplier was updated. Flip again to confirm.';
+        case 'bet_not_placed': return 'Connection lost. Your bet was not placed.';
+        case 'multiplier_updated': return `Multiplier updated to x${notice.multiplier.toFixed(2)}`;
+        case 'session_reset': return 'Your previous session expired. Starting a new one.';
+        default: return 'Something went wrong. Try again.';
+    }
+}
+
 /**
  * Coin flip table: coin in the middle, controls (side | FLIP | bet) at the bottom in portrait or on
  * the right in landscape, balance bottom left.
  *
- * Every number it shows (multiplier, result, payout, balance) comes from the backend
- * (CoinFlipBackend). For now that is DemoCoinFlipBackend; the WebSocket CoinFlipApi implements
- * the same interface, so connecting the server replaces one line (see _backend).
- * The bet and the side are the player's choices and stay local.
+ * The scene draws; it decides nothing. Player input goes to the RoundController (the round
+ * lifecycle, on top of the WebSocket session), and everything on screen comes back from it:
+ * multiplier, result, payout and balance are only ever the server's.
  */
 export default class MainScene extends BaseScene {
     private _background!: GradientBackground;
+    /** The game itself (coin, controls, balance): what the camera shake moves. Overlays stay still. */
+    private _world: Container = new Container();
     private _coinContainer!: ScaledContainer;
     private _coin!: CoinView;
+    /** Reward rays behind the coin, only during a win. */
+    private _rays!: Sprite;
     private _controls!: ControlsPanel;
     private _balance!: BalanceView;
     private _betPopup!: BetWheelPopup;
@@ -57,17 +102,20 @@ export default class MainScene extends BaseScene {
     private _confetti!: ConfettiEmitter;
     private _winScreen!: WinScreen;
     private _toast!: MessageToast;
+    private _connectionView!: ConnectionStatusView;
 
-    // TEMPORARY backend: replace with the WebSocket CoinFlipApi when the server is connected.
-    private _backend: CoinFlipBackend = new DemoCoinFlipBackend();
-    /** Latest quote for the current bet (null while it is being requested). */
-    private _quote: Quote | null = null;
-    /** A won round waiting for CLAIM before it is acked (the payout is credited on ack). */
+    private _controller: RoundController = coinFlipGame.controller;
+    /** The round on screen (landing / win screen), so the same round is never presented twice. */
+    private _presentingId: string | null = null;
+    /** A won round waiting for CLAIM before it is settled with the server. */
     private _roundToSettle: Round | null = null;
+    /** The next quote follows a bet the player just picked: celebrate it. */
+    private _celebrateNextQuote: boolean = false;
+    /** While the coin is in the air the FLIP button is the TURBO button. */
+    private _turboMode: boolean = false;
 
-    private _side: CoinSide = 'heads';
-    private _bet: number = BET_LIMITS.default;
-    private _flipping: boolean = false;
+    private _side: CoinSide = this._controller.pick;
+    private _bet: number = this._controller.bet;
 
     public init(): void {
         this._createBackground();
@@ -81,16 +129,35 @@ export default class MainScene extends BaseScene {
         this._createToast();
         this._createWinScreen();
         this._createConfetti();
+        // Win coins in front of everything, confetti included.
+        this.addChild(this._winScreen.coinLayer);
+        this._createConnectionView();
 
-        this._backend.on('balance', this._onBalance);
-        this._backend.on('quoteChanged', this._onQuoteChanged);
-        this._loadBalance();
-        this._requestQuote(this._bet, false);
+        const c = this._controller;
+        c.on('state', this._onState);
+        c.on('connection', this._onConnection);
+        c.on('balance', this._onBalance);
+        c.on('quote', this._onQuote);
+        c.on('spin', this._onSpin);
+        c.on('abort', this._onAbort);
+        c.on('present', this._onPresent);
+        c.on('notice', this._onNotice);
+        // The welcome may have arrived during the loading screen: get the current picture.
+        c.sync();
+        if (c.quote === null) c.setBet(this._bet);
     }
 
     public onExit(): void {
-        this._backend.off('balance', this._onBalance);
-        this._backend.off('quoteChanged', this._onQuoteChanged);
+        PlaneBasicAnimations.stopCameraShake(this._world);
+        const c = this._controller;
+        c.off('state', this._onState);
+        c.off('connection', this._onConnection);
+        c.off('balance', this._onBalance);
+        c.off('quote', this._onQuote);
+        c.off('spin', this._onSpin);
+        c.off('abort', this._onAbort);
+        c.off('present', this._onPresent);
+        c.off('notice', this._onNotice);
     }
 
     public update(ticker: Ticker): void {
@@ -105,21 +172,26 @@ export default class MainScene extends BaseScene {
 
     private _createBackground(): void {
         this._background = new GradientBackground(BRAND_COLORS.mainBackground);
-        this.addChild(this._background);
+        this.addChild(this._background, this._world);
     }
 
     private _createCoin(): void {
         const container = new ScaledContainer();
         container.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.4 }, portraitSize: { x: 0.65, y: 0.38 },
-            landscapePosition: { x: 0.45, y: 0.5 }, landscapeSize: { x: 0.35, y: 0.55 },
+            portraitPosition: { x: 0.5, y: 0.35 }, portraitSize: { x: 0.75, y: 0.45 },
+            landscapePosition: { x: 0.42, y: 0.5 }, landscapeSize: { x: 0.45, y: 0.65 },
         });
         this._coin = new CoinView();
         this._coin.showFace(this._side);
         const size = this._coin.designSize;
         container.scaler.setOriginalSize(size.width, size.height);
-        container.addChild(this._coin);
-        this.addChild(container);
+        // Reward rays first: they sit behind the coin and move / scale / shake with it.
+        this._rays = new Sprite(Assets.get<Texture>('rewardRays'));
+        this._rays.anchor.set(0.5);
+        this._rays.eventMode = 'none';
+        this._rays.visible = false;
+        container.addChild(this._rays, this._coin);
+        this._world.addChild(container);
         this._coinContainer = container;
     }
 
@@ -128,18 +200,19 @@ export default class MainScene extends BaseScene {
         this._dismissLayer.eventMode = 'static';
         this._dismissLayer.visible = false;
         this._dismissLayer.on('pointertap', () => this._controls.sideSelector.close());
-        this.addChild(this._dismissLayer);
+        this._world.addChild(this._dismissLayer);
     }
 
     private _createControls(): void {
         const controls = new ControlsPanel(this._side, this._bet);
-        this.addChild(controls);
+        this._world.addChild(controls);
         this._controls = controls;
 
         controls.sideSelector.onToggle = (open) => { this._dismissLayer.visible = open; };
         controls.sideSelector.onChange = (side) => this._onSideChanged(side);
         controls.betControl.onOpen = () => this._openBetPicker();
-        controls.flipButton.onClick = () => this._onFlip();
+        controls.flipButton.onClick = () => this._onFlipButton();
+        controls.setEnabled(false); // until the controller says a flip is possible
     }
 
     private _createBalance(): void {
@@ -148,9 +221,19 @@ export default class MainScene extends BaseScene {
             portraitPosition: { x: 0.04, y: 0.975 }, portraitSize: { x: 0.9, y: 0.1 },
             landscapePosition: { x: 0.025, y: 0.96 }, landscapeSize: { x: 0.36, y: 0.15 },
         });
-        this.addChild(balance);
+        this._world.addChild(balance);
         this._balance = balance;
-        this._balance.setBalance(null); // "—" until the backend reports one
+        this._balance.setBalance(null); // "—" until the server reports one
+    }
+
+    private _createConnectionView(): void {
+        // Topmost: when it blocks (replaced / failed), it blocks everything.
+        this._connectionView = new ConnectionStatusView();
+        this._connectionView.onAction = (status) => {
+            if (status === 'replaced') this._controller.takeOver();
+            else this._controller.retry();
+        };
+        this.addChild(this._connectionView);
     }
 
     private _createToast(): void {
@@ -162,6 +245,7 @@ export default class MainScene extends BaseScene {
         // Above everything except the confetti.
         this._winScreen = new WinScreen();
         this._winScreen.onClaim = () => this._onClaim();
+        this._winScreen.onClosed = () => this._refreshControls(); // safety net: re-check once it is gone
         this.addChild(this._winScreen);
     }
 
@@ -179,19 +263,25 @@ export default class MainScene extends BaseScene {
 
     private _createObjectsSender(): void {
         this._objectsSender = new ObjectsSender();
-        this.addChild(this._objectsSender);
+        this._world.addChild(this._objectsSender);
     }
 
     private _createSplashParticles(): void {
         this._splashParticles = new SplashParticles();
-        this.addChild(this._splashParticles);
+        this._world.addChild(this._splashParticles);
     }
 
     // ---------------------------------------------------------------- input
 
     private _onSideChanged(side: CoinSide): void {
         this._side = side;
+        this._controller.setPick(side);
+        if (this._coin.isSpinning || this._coin.side === side) return;
         this._coin.showFace(side);
+        // Pop the coin in on its new face. Reset first, so quick changes don't compound the scale.
+        gsap.killTweensOf(this._coin.scale);
+        this._coin.scale.set(1);
+        PlaneBasicAnimations.popObject(this._coin);
     }
 
     private _openBetPicker(): void {
@@ -202,7 +292,8 @@ export default class MainScene extends BaseScene {
     private _onBetChanged(bet: number): void {
         this._bet = bet;
         this._controls.betControl.setBet(bet);
-        this._requestQuote(bet, true);
+        this._celebrateNextQuote = true;
+        this._controller.setBet(bet); // the multiplier shows when the server quotes it
     }
 
     /** Glow splash on the multiplier + a wiggle (a new multiplier is on screen). */
@@ -216,138 +307,183 @@ export default class MainScene extends BaseScene {
         this._splashParticles.showSplashParticles(multiplierSplash(scale), position);
     }
 
-    // ---------------------------------------------------------------- backend data
+    // ---------------------------------------------------------------- controller events
 
-    /** Every balance shown comes from here: the backend's replies and pushes. */
-    private _onBalance = (balance: number, _source: BalanceSource): void => {
+    private _onState = (): void => {
+        this._refreshControls();
+    };
+
+    private _onConnection = (status: ConnectionStatus): void => {
+        this._connectionView.setStatus(status);
+        this._refreshControls();
+    };
+
+    private _onBalance = (balance: number): void => {
         this._balance.setBalance(balance);
     };
 
-    private async _loadBalance(): Promise<void> {
-        try {
-            await this._backend.getBalance(); // shown through _onBalance
-        } catch (error) {
-            this._showError(error);
+    private _onQuote = (quote: Quote | null): void => {
+        this._controls.betControl.setMultiplier(quote ? quote.multiplier : null);
+        if (quote && this._celebrateNextQuote) {
+            this._celebrateNextQuote = false;
+            this._celebrateMultiplier();
         }
-    }
-
-    /** Asks for the multiplier of a bet. Shows "x—" until it arrives; ignores late answers for an old bet. */
-    private async _requestQuote(bet: number, celebrate: boolean): Promise<void> {
-        this._quote = null;
-        this._controls.betControl.setMultiplier(null);
-        try {
-            const quote = await this._backend.getQuote(bet);
-            if (this.destroyed || bet !== this._bet) return;
-            this._quote = quote;
-            this._controls.betControl.setMultiplier(quote.multiplier);
-            if (celebrate) this._celebrateMultiplier();
-        } catch (error) {
-            if (!this.destroyed && bet === this._bet) this._showError(error);
-        }
-    }
-
-    /** The server moved the tiers while the player idles: show the new multiplier and say so. */
-    private _onQuoteChanged = (quote: Quote): void => {
-        if (!this._quote || quote.quoteId !== this._quote.quoteId) return;
-        this._quote = { ...this._quote, multiplier: quote.multiplier };
-        this._controls.betControl.setMultiplier(quote.multiplier);
-        this._celebrateMultiplier();
-        this._toast.show(`Multiplier updated to x${quote.multiplier.toFixed(2)}`);
     };
 
-    // ---------------------------------------------------------------- round
-
-    private async _onFlip(): Promise<void> {
-        if (this._flipping) return;
-        this._flipping = true;
+    private _onSpin = (): void => {
         this._controls.sideSelector.close();
-        this._controls.setEnabled(false);
+        this._coin.spin(); // open-ended: it only lands on a result the server sends
+        this._setTurboMode(true); // shown, but usable only once the result is here
+    };
 
-        const pick = this._side;
-        const bet = this._bet;
-        this._coin.spin(); // open-ended: it only lands on a result the backend sends
+    private _onAbort = (): void => {
+        this._coin.abort(); // no round exists: back to the face it showed, no landing
+        this._setTurboMode(false);
+    };
 
-        let quote: Quote;
-        let round: Round;
-        try {
-            quote = this._quote && this._quote.bet === bet && this._quote.expiresAt > Date.now() + 1000
-                ? this._quote
-                : await this._backend.getQuote(bet);
-            round = await this._backend.placeRound(bet, pick, quote.quoteId);
-        } catch (error) {
-            this._coin.abort();
-            this._showError(error);
-            if (error instanceof RequestError && error.code === 'QUOTE_EXPIRED') this._requestQuote(bet, false);
-            this._endRound();
+    /** FLIP when idle, TURBO while the coin is in the air. */
+    private _onFlipButton(): void {
+        if (!this._turboMode) {
+            this._controller.flip();
             return;
         }
-        if (this.destroyed) return;
+        // Turbo only changes the timing: the coin still lands on the server's result.
+        if (this._coin.turbo()) this._refreshControls();
+    }
 
-        // The backend says which multiplier it applied; if the tiers moved since the quote, tell the player.
-        if (round.multiplier !== quote.multiplier) {
+    private _setTurboMode(on: boolean): void {
+        this._turboMode = on;
+        this._controls.flipButton.text = on ? 'TURBO' : 'FLIP';
+        this._refreshControls();
+    }
+
+    private _onPresent = (round: Round, info: PresentInfo): void => {
+        this._presentRound(round, info);
+    };
+
+    private _onNotice = (notice: Notice): void => {
+        this._toast.show(noticeText(notice));
+        if (notice.kind === 'multiplier_updated') this._celebrateMultiplier();
+    };
+
+    // ---------------------------------------------------------------- round presentation
+
+    private async _presentRound(round: Round, info: PresentInfo): Promise<void> {
+        if (this._presentingId === round.id) return;
+        this._presentingId = round.id;
+        this._refreshControls();
+
+        if (info.recovered) {
+            // A round from before a drop / reload: show the side it was played on.
+            this._side = round.pick;
+            this._controls.sideSelector.side = round.pick;
+            this._controller.setPick(round.pick);
+        }
+        if (info.quotedMultiplier !== null && info.quotedMultiplier !== round.multiplier) {
             this._toast.show(`Multiplier changed to x${round.multiplier.toFixed(2)}`);
-            this._controls.betControl.setMultiplier(round.multiplier);
         }
 
-        await this._coin.land(round.result);
+        if (!this._coin.isSpinning) this._coin.spin();
+        const landed = this._coin.land(round.result);
+        this._setTurboMode(true); // the result is known: TURBO can be used now
+        await landed;
         if (this.destroyed) return;
+        this._setTurboMode(false);
 
         sound.playSound('reel_finished');
         if (round.payout > 0) {
-            sound.playSound('win_coins');
-            // Confetti until CLAIM; the win screen shows the backend's payout and applied multiplier.
+            this._shakeCamera();
+            // Confetti until CLAIM. The controls stay locked (_presentingId) until CLAIM.
             this._roundToSettle = round;
             this._confetti.start();
+            // A moment on the table first: glow burst on the coin + a wiggle, then the win screen.
+            this._celebrateCoin();
+            this._showRays();
+            await this._wait(WIN_REVEAL_DELAY);
+            if (this.destroyed) return;
+            this._hideRays();
+            // The win screen shows the server's payout and applied multiplier; the win sound with it.
+            sound.playSound('win_coins');
             this._winScreen.show({ payout: round.payout, multiplier: round.multiplier });
-            return; // settled (and the controls unlocked) on CLAIM
+            return; // settled on CLAIM
         }
-        await this._settle(round);
+        this._finishPresentation(round);
+    }
+
+    /** Glow burst from the coin's centre and a wiggle, sized to how big the coin is on screen. */
+    private _celebrateCoin(): void {
+        const position = this._splashParticles.toLocal(this._coin.getGlobalPosition());
+        this._splashParticles.showSplashParticles(coinWinSplash(this._coinContainer.scale.x), position);
+        gsap.killTweensOf(this._coin.scale);
+        this._coin.scale.set(1);
+        PlaneBasicAnimations.wiggleObject(this._coin, 0.18, 1.18);
+    }
+
+    /** Rays pop in behind the coin and keep turning until _hideRays. */
+    private _showRays(): void {
+        const rays = this._rays;
+        const scale = (CoinView.COIN_HEIGHT * RAYS.sizeVsCoin) / rays.texture.orig.height;
+        gsap.killTweensOf(rays);
+        gsap.killTweensOf(rays.scale);
+        rays.visible = true;
+        rays.alpha = 0;
+        rays.rotation = 0;
+        rays.scale.set(0);
+        gsap.to(rays, { alpha: 1, duration: RAYS.inSeconds });
+        gsap.to(rays.scale, { x: scale, y: scale, duration: RAYS.inSeconds, ease: 'back.out' });
+        gsap.to(rays, { rotation: Math.PI * 2, duration: RAYS.secondsPerTurn, ease: 'none', repeat: -1 });
+    }
+
+    /** Rays fade and shrink away (the win screen is opening). */
+    private _hideRays(): void {
+        const rays = this._rays;
+        if (!rays.visible) return;
+        gsap.killTweensOf(rays.scale);
+        gsap.to(rays.scale, { x: 0, y: 0, duration: RAYS.outSeconds, ease: 'back.in' });
+        gsap.to(rays, {
+            alpha: 0,
+            duration: RAYS.outSeconds,
+            onComplete: () => {
+                gsap.killTweensOf(rays); // stops the endless rotation too
+                rays.visible = false;
+            },
+        });
+    }
+
+    /** Waits on the gsap clock, so it pauses with the game (hidden tab). */
+    private _wait(seconds: number): Promise<void> {
+        return new Promise(resolve => gsap.delayedCall(seconds, resolve));
+    }
+
+    /** Win jolt on the game layer, sized to the screen so it feels the same on any device. */
+    private _shakeCamera(): void {
+        const intensity = Math.min(this.app.screen.width, this.app.screen.height) * 0.01;
+        PlaneBasicAnimations.cameraShake(this._world, intensity, 2);
     }
 
     private _onClaim(): void {
         this._confetti.stop(); // pieces already falling finish their fall
         const round = this._roundToSettle;
         this._roundToSettle = null;
-        if (round) this._settle(round);
-        else this._endRound();
+        if (round) this._finishPresentation(round);
     }
 
-    /** Acks the round: the backend credits the payout and reports the new balance (_onBalance). */
-    private async _settle(round: Round): Promise<void> {
-        try {
-            await this._backend.ackRound(round.id);
-        } catch (error) {
-            // With the server, the RoundController will retry / resume from welcome.openRound.
-            this._showError(error);
-        }
-        if (!this.destroyed) this._endRound();
+    /** Hands the round back to the controller, which settles it with the server (ack). */
+    private _finishPresentation(round: Round): void {
+        this._presentingId = null;
+        this._controller.presentationDone(round.id);
+        this._refreshControls();
     }
 
-    private _endRound(): void {
-        this._flipping = false;
-        this._controls.setEnabled(true);
-    }
-
-    /** A short, honest message. Never implies a result the backend didn't send. */
-    private _showError(error: unknown): void {
-        console.warn('[MainScene]', error);
-        if (!(error instanceof RequestError)) {
-            this._toast.show('Something went wrong. Try again.');
-            return;
-        }
-        if (error.outcomeUnknown) {
-            this._toast.show('Connection problem. Checking your round...');
-            return;
-        }
-        const messages: Record<string, string> = {
-            INSUFFICIENT_BALANCE: 'Not enough balance for this bet',
-            INTERNAL: 'Flip failed. Your bet was not taken.',
-            QUOTE_EXPIRED: 'The multiplier expired. Try again.',
-            ROUND_OPEN: 'A round is still open',
-            INVALID_BET: 'That bet is not allowed',
-            NOT_CONNECTED: 'Not connected. Try again in a moment.',
-        };
-        this._toast.show(messages[error.code] ?? 'Something went wrong. Try again.');
+    /**
+     * Bet, side and FLIP work only when the controller allows a flip and no round is on screen.
+     * While the coin is in the air the flip button is TURBO, usable once the result is known.
+     */
+    private _refreshControls(): void {
+        const idle = this._controller.canFlip && !this._winScreen.isShowing && this._presentingId === null;
+        this._controls.betControl.enabled = idle;
+        this._controls.sideSelector.enabled = idle;
+        this._controls.flipButton.enabled = this._turboMode ? this._coin.canTurbo : idle;
     }
 
     // ---------------------------------------------------------------- layout
@@ -365,6 +501,7 @@ export default class MainScene extends BaseScene {
         this._objectsSender.resize(width, height);
         this._confetti.resize(width, height);
         this._winScreen.resize(width, height);
+        this._connectionView.resize(width, height);
         this._toast.scaler.resize(width, height);
     }
 }

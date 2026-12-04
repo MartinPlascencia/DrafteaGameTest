@@ -29,6 +29,12 @@ export interface ShapeButtonOptions {
     /** Alpha while disabled. Default 0.45. */
     disabledAlpha?: number;
     enabled?: boolean;
+    /**
+     * true: onClick fires as soon as the button is pressed, while the press animation plays.
+     * Default false: after the animation (the template's Button behaviour). Use it where a delay
+     * would be felt (FLIP / TURBO).
+     */
+    instant?: boolean;
     onClick?: (button: ShapeButton) => void;
 }
 
@@ -57,6 +63,7 @@ export default class ShapeButton extends Container {
     private _disabledAlpha: number;
     private _enabled: boolean = true;
     private _busy: boolean = false;
+    private _instant: boolean;
 
     constructor(options: ShapeButtonOptions) {
         super();
@@ -68,6 +75,7 @@ export default class ShapeButton extends Container {
         this._textMaxWidth = options.textMaxWidth ?? 0.8;
         this._sound = options.sound === undefined ? 'click' : options.sound;
         this._disabledAlpha = options.disabledAlpha ?? 0.45;
+        this._instant = options.instant ?? false;
         this.onClick = options.onClick;
 
         this.addChild(this._content);
@@ -143,9 +151,10 @@ export default class ShapeButton extends Container {
         if (!this._enabled || this._busy) return;
         this._busy = true;
         if (this._sound) sound.playSound(this._sound);
+        if (this._instant) this.onClick?.(this);
         PlaneBasicAnimations.animateButton(this._content, () => {
             this._busy = false;
-            if (this._enabled) this.onClick?.(this);
+            if (!this._instant && this._enabled) this.onClick?.(this);
         }, true);
     }
 

@@ -171,4 +171,42 @@ export default class PlaneBasicAnimations {
             ease: "linear",
         });
     }
+
+    /** Active camera shakes, so a new one can restart cleanly. */
+    private static _shakes: WeakMap<Container, gsap.core.Tween> = new WeakMap();
+
+    /**
+     * Camera shake: jolts the object around its place with a random offset that decays to nothing.
+     * Moves the pivot, not the position, so it never fights layout code that sets the position,
+     * and the object always ends exactly where it was.
+     * @param intensity Biggest offset, in the object's parent units (pixels for a screen-space layer).
+     */
+    static cameraShake(object: Container, intensity = 12, duration = 0.45): void {
+        PlaneBasicAnimations._shakes.get(object)?.kill();
+        const base = { x: 0, y: 0 };
+        const progress = { value: 1 };
+        const tween = gsap.to(progress, {
+            value: 0,
+            duration,
+            ease: "power2.out",
+            onUpdate: () => {
+                const amount = intensity * progress.value;
+                object.pivot.set(base.x + (Math.random() * 2 - 1) * amount, base.y + (Math.random() * 2 - 1) * amount);
+            },
+            onComplete: () => {
+                object.pivot.set(base.x, base.y);
+                PlaneBasicAnimations._shakes.delete(object);
+            },
+        });
+        PlaneBasicAnimations._shakes.set(object, tween);
+    }
+
+    /** Stops a camera shake right away and puts the object back in place. */
+    static stopCameraShake(object: Container): void {
+        const tween = PlaneBasicAnimations._shakes.get(object);
+        if (!tween) return;
+        tween.kill();
+        PlaneBasicAnimations._shakes.delete(object);
+        if (!object.destroyed) object.pivot.set(0, 0);
+    }
 }

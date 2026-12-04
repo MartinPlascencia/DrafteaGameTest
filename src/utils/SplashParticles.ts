@@ -10,7 +10,7 @@ type Particle = {
     ignoreGravity: boolean;
     alive: boolean;
     /** Frame animation, per particle (several bursts with different textures can be alive at once). */
-    animation: { prefix: string; frameCount: number; frameTime: number; frame: number } | null;
+    animation: { prefix: string; frameCount: number; frameTime: number; frame: number; step: 1 | -1 } | null;
     /** Tweens owned by this particle (fade, coin flip), killed when it is recycled. */
     timers: gsap.core.Tween[];
     /** Next frame of the animation, killed when it is recycled. */
@@ -41,7 +41,7 @@ export default class SplashParticles extends Container {
             const particle = this._getParticle();
             const sprite = particle.sprite;
             sprite.alpha = 1;
-            sprite.rotation = 0;
+            sprite.rotation = data.randomAngle ? Math.random() * Math.PI * 2 : 0;
             sprite.scale.set(particlesScale.from + Math.random() * (particlesScale.to - particlesScale.from));
             sprite.position.set(position.x, position.y);
 
@@ -54,8 +54,15 @@ export default class SplashParticles extends Container {
             particle.alive = true;
 
             if (isAnimation) {
-                // Random start frame, so the coins don't spin in sync.
-                particle.animation = { prefix, frameCount, frameTime, frame: Math.floor(Math.random() * frameCount) };
+                // Each particle gets its own start frame, speed and direction, so no two spin alike.
+                const variation = data.frameRateVariation ?? 0;
+                particle.animation = {
+                    prefix,
+                    frameCount,
+                    frameTime: frameTime / (1 + (Math.random() * 2 - 1) * variation),
+                    frame: Math.floor(Math.random() * frameCount),
+                    step: data.randomDirection && Math.random() < 0.5 ? -1 : 1,
+                };
                 this._animateParticle(particle);
             } else {
                 particle.animation = null;
@@ -126,7 +133,7 @@ export default class SplashParticles extends Container {
         const index = animation.frame < 10 ? `0${animation.frame}` : `${animation.frame}`;
         const texture = Assets.get<Texture>(animation.prefix + index);
         if (texture) particle.sprite.texture = texture;
-        animation.frame = (animation.frame + 1) % animation.frameCount;
+        animation.frame = (animation.frame + animation.step + animation.frameCount) % animation.frameCount;
         particle.frameCall = gsap.delayedCall(animation.frameTime, () => this._animateParticle(particle));
     }
 

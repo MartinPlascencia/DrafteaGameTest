@@ -21,23 +21,6 @@ export type CoinFlipEvents = {
     quoteChanged: [quote: Quote],
 };
 
-/**
- * What the game needs from "the server", whoever provides it: CoinFlipApi (the real WebSocket) or,
- * until that is wired into the scene, DemoCoinFlipBackend. Same calls, same reply shapes, same
- * balance events and the same RequestError codes, so swapping one for the other is one line.
- */
-export interface CoinFlipBackend {
-    /** Last balance the server sent, or null before the first one. */
-    readonly balance: number | null;
-    getBalance(): Promise<number>;
-    getQuote(bet: number): Promise<Quote>;
-    getOpenRound(): Promise<Round | null>;
-    placeRound(bet: number, pick: CoinSide, quoteId: string): Promise<Round>;
-    ackRound(roundId: string): Promise<{ roundId: string, balance: number, alreadyAcked: boolean }>;
-    on<K extends keyof CoinFlipEvents>(event: K, listener: (...args: CoinFlipEvents[K]) => void): void;
-    off<K extends keyof CoinFlipEvents>(event: K, listener: (...args: CoinFlipEvents[K]) => void): void;
-}
-
 export function createCoinFlipSession(config: NetworkConfig = networkConfig as NetworkConfig, options?: GameSessionOptions): CoinFlipSession {
     return new GameSession<CoinFlipWelcome>(config, options);
 }
@@ -52,7 +35,7 @@ export function createCoinFlipSession(config: NetworkConfig = networkConfig as N
  * Retrying is the caller's call (RoundController): a place_round that failed with
  * TIMEOUT / CONNECTION_LOST may have been applied, so it must not be sent again blindly.
  */
-export default class CoinFlipApi extends TypedEmitter<CoinFlipEvents> implements CoinFlipBackend {
+export default class CoinFlipApi extends TypedEmitter<CoinFlipEvents> {
     public readonly session: CoinFlipSession;
     private _balance: number | null = null;
 

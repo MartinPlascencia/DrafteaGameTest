@@ -1,9 +1,0 @@
-{
-    "_comment": "TEMPORARY, only until the server's quotes are wired. Same format as the mock server's fixture tiers (upTo null = no upper limit). The real multiplier always comes from the server's quote.",
-    "tiers": [
-        { "upTo": 20, "multiplier": 1.95 },
-        { "upTo": 100, "multiplier": 1.90 },
-        { "upTo": 500, "multiplier": 1.85 },
-        { "upTo": null, "multiplier": 1.80 }
-    ]
-}

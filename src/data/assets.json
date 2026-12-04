@@ -30,10 +30,6 @@
                     "src":"assets/spritesheets/coin.json"
                 },
                 {
-                    "alias":"glow_circle",
-                    "src":"assets/sprites/glow_circle.png"
-                },
-                {
                     "alias":"coin_animation",
                     "src":"assets/spritesheets/coin_animation.json"
                 },
