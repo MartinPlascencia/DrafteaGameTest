@@ -252,15 +252,17 @@ the background. I chose the last one.
 | Bundle | Contents | When | Blocks |
 |---|---|---|---|
 | `load-screen` | loading atlas, font (preloaded from `index.html`) | page load | the loading screen |
-| `game-screen` + click and flip sounds | UI atlas, resting heads and tails faces | during the loading bar | **START** |
-| `game-extras` + other sounds | flip animation, reward rays, win coins, land / win / celebration sounds | right after START is tappable, in the background | only **FLIP** (the flip animation) |
+| `game-screen` + flip, land and win sounds | UI atlas, resting heads and tails faces | during the loading bar | **START** |
+| `game-extras` + other sounds | flip animation, reward rays, win coins, button click, win-screen, coins and cash sounds | right after START is tappable, in the background | only **FLIP** (the flip animation) |
 
 **How I decided what loads before the first interaction:** I asked what the very first screen
 draws and what the first tap needs. The first screen is the coin at rest, the bet controls and the
-balance, so START needs the UI atlas, the two static coin faces and the click sound (the START tap
-itself makes it). The flip sound comes too: I cut it down to ~9 kB, so it costs almost nothing and
-the very first flip always has it. The land and win sounds can wait, because the first flip can't
-start before the flip animation, which loads in the same background batch and is much bigger. Nothing else is visible until the first flip, and before that the player has to
+balance, so START needs the UI atlas and the two static coin faces. The flip, land and win sounds
+come too, because the brief requires them to work from the first tap and I didn't want that to
+depend on download timing. To make that cheap I cut them down (mono, lower bitrate, trailing silence
+trimmed): ~37 kB together instead of ~112 kB. The START button plays the flip sound, so the button
+click doesn't need to be there yet; it and the celebration sounds (win screen, coins, cash) load in
+the background. Nothing else is visible until the first flip, and before that the player has to
 choose a side and a bet, which gives the background download a few seconds. So the biggest file,
 the 262 kB flip animation, moved out of the critical path, and the coin shows still faces until it
 arrives.
@@ -271,16 +273,17 @@ effects never block the game (`allSettled`).
 
 **Audio after the first tap:** mobile browsers keep audio locked until the player touches the page.
 START is that first touch: Howler unlocks the audio context on it, so every sound after START plays,
-and the START tap itself plays the click.
+and the START tap itself plays the flip sound.
 
 **How I measured it:** Chrome throttled to 1.6 Mbps / 750 kbps / 150 ms, production build, cache
 off, with `StartupTimings` marks in the console. START went from 4.64 s to 2.64 s, after 309 kB
-of the 899 kB total (PERFORMANCE.md). Other savings along the way: WebP images, a trimmed WOFF2 font,
+of the 899 kB total, then to 2.78 s once the required sounds moved before START: 0.14 s I chose to
+spend so audio never depends on download timing (PERFORMANCE.md). Other savings along the way: WebP images, a trimmed WOFF2 font,
 a re-exported UI atlas (153 → 15 kB), unused sounds and fonts removed.
 
 **Rejected:** compressing the coin animation harder (saved ~75 kB, looked visibly worse); loading
-all the game sounds before START (~110 kB more at the time, pushing START past 3 s for sounds the
-first screen doesn't play).
+the game sounds before START at their original size (~110 kB more, pushing START past 3 s); I
+shrank the required ones instead.
 
 **Revisit:** fetch the first quote in parallel with the assets, and add size budgets to the build.
 
@@ -354,7 +357,7 @@ fixed `--seed`, then add a few screenshot tests of the main screens.
 ## 15. What I'm least sure about
 
 **How the game behaves on really old phones with a bad connection.** I'm fairly confident it works
-on mid-range phones and on a throttled connection: START is ready in 2.6 s at 1.6 Mbps, effects
+on mid-range phones and on a throttled connection: START is ready in 2.8 s at 1.6 Mbps, effects
 use batched particles, and the blur only runs while the coin spins. But the load times were measured in
 desktop Chrome with network throttling, which doesn't slow down the CPU, the GPU or the memory,
 and the only real phone I played on is a high-end one (Galaxy S24 Ultra). On a very low-end device, realtime online games are often barely playable: the

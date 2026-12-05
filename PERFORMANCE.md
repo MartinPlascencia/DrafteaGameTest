@@ -16,7 +16,7 @@ I define "interactive" as **START is tappable** and the next screen can take a s
 | `js-running` | bundle parsed, `main.ts` started |
 | `loading-screen-visible` | loading atlas + font in, first frame drawn |
 | `server-welcome` | WebSocket `welcome` received (balance known) |
-| `start-tappable` | `game-screen` bundle + click and flip sounds loaded, START enabled |
+| `start-tappable` | `game-screen` bundle + flip, land and win sounds loaded, START enabled |
 | `background-assets-loaded` | flip animation, rays, remaining sounds done |
 
 Each figure below is a single run, so expect ±0.1 s between reloads (e.g. 2.62 s and 2.64 s for the same build).
@@ -31,7 +31,7 @@ Each figure below is a single run, so expect ±0.1 s between reloads (e.g. 2.62 
 | 3 | `game_atlas` re-exported (153 → 15 KB); font subset (41 → 21 KB); `preload` links for the loading atlas and font; Pixi workers off so preloads are reused | — |
 | (rejected) | coin animation compressed harder | 3.85 s, artifacts visible on the coin: reverted |
 | 4 | START waits only for the two static coin faces; flip animation loads in the background, covered by "choose your side" | **2.62 s** |
-| 5 | flip sound re-encoded (36 → 9 kB) and moved before START, so the first flip always has it | not re-timed (+9 kB before START) |
+| 5 | flip, land and win sounds re-encoded (mono, trimmed: 112 → 37 kB) and moved before START, so they work from the first tap; START plays the flip sound, so the click moved after START | **2.78 s** (+29 kB before START) |
 
 Only the baseline and final builds were timed end to end; steps 1–3 were measured by file size.
 
@@ -48,12 +48,15 @@ transferred in 27 requests**, Finish 5.81 s (the last *background* file), DOMCon
 
 Before the changes, everything (~1,426 kB of assets plus the JS) loaded before START.
 
-This run is from before step 5: the flip sound (36.2 kB here, in the background) is now ~9 kB and
-loads before START, so the pre-START total is ~326 kB and the background ~568 kB.
+This run is from before step 5: the flip, land and win sounds (36.2 + 38.5 + 37.9 kB here, in the
+background) are now ~37 kB together and load before START, while the click (8.6 kB) moved after START. So the
+pre-START total is ~345 kB and the background ~500 kB.
 
 ### Startup timeline
 
-From `StartupTimings` in the console, on a reload with the same setup:
+From `StartupTimings` in the console, on a reload with the same setup, before step 5 (the final build
+measures `start-tappable` at **2.78 s**: the +29 kB of required sounds cost ~0.14 s, as expected at
+~180 kB/s):
 
 | Moment | Time | Transferred so far |
 |---|---|---|

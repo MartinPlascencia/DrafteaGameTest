@@ -137,6 +137,7 @@ export default class PreloadScene extends BaseScene {
             textColor: 0xffffff,
             textStyle: MAIN_TEXT_STYLE,
             textMaxWidth: 0.75,
+            sound: 'flip_coin', // already loaded for the game; the click loads after START
             enabled: false, // enabled once the game assets are loaded
             onClick: (button) => {
                 button.enabled = false;
@@ -167,11 +168,11 @@ export default class PreloadScene extends BaseScene {
     }
 
     /**
-     * Sounds loaded before START: the START button's click, and the flip sound (~9 kB), so the very
-     * first flip always has it. Land and win load after START: the first flip can't start before the
-     * flip animation, which loads in the same background batch and is much bigger than them.
+     * Sounds loaded before START: the brief's required flip, land and win sounds (cut down to mono,
+     * ~37 kB together), so they are ready from the first tap on. The START button plays the flip
+     * sound, so the click (other buttons) and the celebration sounds load after START.
      */
-    private static readonly CRITICAL_SOUNDS = ['click', 'flip_coin'];
+    private static readonly CRITICAL_SOUNDS = ['flip_coin', 'coin_land', 'coin_win'];
 
     private static async _loadSounds(names: string[]): Promise<void> {
         const list = assets.sounds.filter(data => names.includes(data.name));
@@ -186,7 +187,7 @@ export default class PreloadScene extends BaseScene {
 
     /**
      * First interactive as soon as possible: START waits only for what the game screen shows right
-     * away (game-screen bundle + the click and flip sounds). The rest (game sounds, the win screen's coin burst)
+     * away (game-screen bundle + the flip, land and win sounds). The rest (game sounds, the win screen's coin burst)
      * starts loading the moment START is ready, in the background, so it never competes with the
      * critical path. It keeps loading after this scene is gone (Assets / Howler are global).
      */
