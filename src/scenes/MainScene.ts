@@ -12,7 +12,7 @@ import ControlsPanel from '../games/coinflip/views/ControlsPanel';
 import BalanceView from '../games/coinflip/views/BalanceView';
 import BetWheelPopup from '../games/coinflip/views/BetWheelPopup';
 import { CoinSide, Quote, Round } from '../types/coinflip';
-import { ParticlesData } from '../types/game';
+import { TEXTS, EFFECTS, LAYOUT, fillText, splashData } from '../data/coinflip/config';
 import coinFlipGame from '../games/coinflip/CoinFlipGame';
 import RoundController, { ConnectionStatus, Notice, PresentInfo } from '../games/coinflip/RoundController';
 import WinScreen from '../games/coinflip/views/WinScreen';
@@ -21,72 +21,11 @@ import ConnectionStatusView from '../games/coinflip/views/ConnectionStatusView';
 import sound from '../utils/Sound';
 import PlaneBasicAnimations from '../utils/PlaneBasicAnimations';
 
-/** Glow burst around the multiplier. `scale` = the controls' current screen scale. */
-function multiplierSplash(scale: number): ParticlesData {
-    const size = { from: 0.25 * scale, to: 0.6 * scale };
-    return {
-        id: 'glow_circle',
-        type: 'image',
-        speed: 3.5 * scale,
-        numberOfParticles: 16,
-        ignoreGravity: true,
-        scale: { portrait: size, landscape: size },
-        disappearSeconds: { min: 0.2, max: 0.5 },
-    };
-}
-
-/** Seconds between the coin landing on a win and the win screen opening. */
-const WIN_REVEAL_DELAY = 1.8;
-
-/** Reward rays behind the coin on a win (frame 'rewardRays' of game_atlas). */
-const RAYS = {
-    /** Size relative to the coin's height. */
-    sizeVsCoin: 2.4,
-    /** Seconds per full turn. */
-    secondsPerTurn: 8,
-    inSeconds: 0.35,
-    outSeconds: 0.3,
-};
-
-/** Glow burst around the coin on a win. `scale` = the coin's current screen scale. */
-function coinWinSplash(scale: number): ParticlesData {
-    const size = { from: 0.5 * scale, to: 1.2 * scale };
-    return {
-        id: 'glow_circle',
-        type: 'image',
-        speed: 6 * scale,
-        numberOfParticles: 28,
-        ignoreGravity: true,
-        scale: { portrait: size, landscape: size },
-        disappearSeconds: { min: 0.35, max: 0.8 },
-    };
-}
-
-/**
- * Shown on a lost flip. Friendly, but none of them suggests the next flip is more likely to win
- * (this is a real-money game: no nudging to chase losses).
- */
-const LOSS_MESSAGES = [
-    'Not this time. Good luck!',
-    'Better luck next time!',
-    'So close! Good luck out there',
-    'Not your flip this time',
-    'Tough one! Good luck!',
-    'The coin had other plans',
-];
-
-/** What each controller notice says to the player. Never implies a result the server didn't send. */
+/** What each controller notice says to the player (texts.json). Never implies a result the server didn't send. */
 function noticeText(notice: Notice): string {
-    switch (notice.kind) {
-        case 'flip_failed': return 'Flip failed. Your bet was not taken.';
-        case 'insufficient_balance': return 'Not enough balance for this bet';
-        case 'invalid_bet': return 'That bet is not allowed';
-        case 'quote_expired': return 'The multiplier was updated. Flip again to confirm.';
-        case 'bet_not_placed': return 'Connection lost. Your bet was not placed.';
-        case 'multiplier_updated': return `Multiplier updated to x${notice.multiplier.toFixed(2)}`;
-        case 'session_reset': return 'Your previous session expired. Starting a new one.';
-        default: return 'Something went wrong. Try again.';
-    }
+    const notices: Record<string, string> = TEXTS.notices;
+    const template = notices[notice.kind] ?? TEXTS.notices.error;
+    return fillText(template, notice.kind === 'multiplier_updated' ? { multiplier: notice.multiplier.toFixed(2) } : {});
 }
 
 /**
@@ -191,10 +130,7 @@ export default class MainScene extends BaseScene {
 
     private _createCoin(): void {
         const container = new ScaledContainer();
-        container.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.35 }, portraitSize: { x: 0.75, y: 0.45 },
-            landscapePosition: { x: 0.42, y: 0.5 }, landscapeSize: { x: 0.45, y: 0.65 },
-        });
+        container.scaler.setSizes(LAYOUT.coin);
         this._coin = new CoinView();
         this._coin.showFace(this._side);
         const size = this._coin.designSize;
@@ -231,10 +167,7 @@ export default class MainScene extends BaseScene {
 
     private _createBalance(): void {
         const balance = new BalanceView();
-        balance.scaler.setSizes({
-            portraitPosition: { x: 0.04, y: 0.975 }, portraitSize: { x: 0.9, y: 0.1 },
-            landscapePosition: { x: 0.025, y: 0.96 }, landscapeSize: { x: 0.36, y: 0.15 },
-        });
+        balance.scaler.setSizes(LAYOUT.balance);
         this._world.addChild(balance);
         this._balance = balance;
         this._balance.setBalance(null); // "—" until the server reports one
@@ -318,7 +251,7 @@ export default class MainScene extends BaseScene {
         // particles by how much the controls are scaled on this screen.
         const position = this._splashParticles.toLocal(betControl.multiplierText.getGlobalPosition());
         const scale = this._controls.scale.x;
-        this._splashParticles.showSplashParticles(multiplierSplash(scale), position);
+        this._splashParticles.showSplashParticles(splashData(EFFECTS.splashes.multiplier, scale), position);
     }
 
     // ---------------------------------------------------------------- controller events
@@ -355,12 +288,12 @@ export default class MainScene extends BaseScene {
         this._setTurboMode(false);
     };
 
-    /** A random line from LOSS_MESSAGES, never the same one twice in a row. */
+    /** A random loss line (texts.json), never the same one twice in a row. */
     private _nextLossMessage(): string {
-        let index = Math.floor(Math.random() * LOSS_MESSAGES.length);
-        if (LOSS_MESSAGES.length > 1 && index === this._lastLossMessage) index = (index + 1) % LOSS_MESSAGES.length;
+        let index = Math.floor(Math.random() * TEXTS.lossMessages.length);
+        if (TEXTS.lossMessages.length > 1 && index === this._lastLossMessage) index = (index + 1) % TEXTS.lossMessages.length;
         this._lastLossMessage = index;
-        return LOSS_MESSAGES[index];
+        return TEXTS.lossMessages[index];
     }
 
     /** The coin takes off: open-ended spin (it only lands on a result the server sends) + flip sound. */
@@ -381,7 +314,7 @@ export default class MainScene extends BaseScene {
 
     private _setTurboMode(on: boolean): void {
         this._turboMode = on;
-        this._controls.flipButton.text = on ? 'TURBO' : 'FLIP';
+        this._controls.flipButton.text = on ? TEXTS.turbo : TEXTS.flip;
         this._refreshControls();
     }
 
@@ -408,7 +341,7 @@ export default class MainScene extends BaseScene {
             this._controller.setPick(round.pick);
         }
         if (info.quotedMultiplier !== null && info.quotedMultiplier !== round.multiplier) {
-            this._toast.show(`Multiplier changed to x${round.multiplier.toFixed(2)}`);
+            this._toast.show(fillText(TEXTS.multiplierChanged, { multiplier: round.multiplier.toFixed(2) }));
         }
 
         if (!this._coin.isSpinning) this._startCoinSpin(); // a recovered round: the coin was resting
@@ -429,7 +362,7 @@ export default class MainScene extends BaseScene {
             sound.playSound('coin_win');
             this._celebrateCoin();
             this._showRays();
-            await this._wait(WIN_REVEAL_DELAY);
+            await this._wait(EFFECTS.win.revealDelay);
             if (this.destroyed) return;
             this._hideRays();
             // The win screen shows the server's payout and applied multiplier; the win sound with it.
@@ -446,25 +379,25 @@ export default class MainScene extends BaseScene {
     /** Glow burst from the coin's centre and a wiggle, sized to how big the coin is on screen. */
     private _celebrateCoin(): void {
         const position = this._splashParticles.toLocal(this._coin.getGlobalPosition());
-        this._splashParticles.showSplashParticles(coinWinSplash(this._coinContainer.scale.x), position);
+        this._splashParticles.showSplashParticles(splashData(EFFECTS.splashes.coinWin, this._coinContainer.scale.x), position);
         gsap.killTweensOf(this._coin.scale);
         this._coin.scale.set(1);
-        PlaneBasicAnimations.wiggleObject(this._coin, 0.18, 1.18);
+        PlaneBasicAnimations.wiggleObject(this._coin, EFFECTS.win.coinWiggle.seconds, EFFECTS.win.coinWiggle.scale);
     }
 
     /** Rays pop in behind the coin and keep turning until _hideRays. */
     private _showRays(): void {
         const rays = this._rays;
-        const scale = (CoinView.COIN_HEIGHT * RAYS.sizeVsCoin) / rays.texture.orig.height;
+        const scale = (CoinView.COIN_HEIGHT * EFFECTS.rays.sizeVsCoin) / rays.texture.orig.height;
         gsap.killTweensOf(rays);
         gsap.killTweensOf(rays.scale);
         rays.visible = true;
         rays.alpha = 0;
         rays.rotation = 0;
         rays.scale.set(0);
-        gsap.to(rays, { alpha: 1, duration: RAYS.inSeconds });
-        gsap.to(rays.scale, { x: scale, y: scale, duration: RAYS.inSeconds, ease: 'back.out' });
-        gsap.to(rays, { rotation: Math.PI * 2, duration: RAYS.secondsPerTurn, ease: 'none', repeat: -1 });
+        gsap.to(rays, { alpha: 1, duration: EFFECTS.rays.inSeconds });
+        gsap.to(rays.scale, { x: scale, y: scale, duration: EFFECTS.rays.inSeconds, ease: 'back.out' });
+        gsap.to(rays, { rotation: Math.PI * 2, duration: EFFECTS.rays.secondsPerTurn, ease: 'none', repeat: -1 });
     }
 
     /** Rays fade and shrink away (the win screen is opening). */
@@ -472,10 +405,10 @@ export default class MainScene extends BaseScene {
         const rays = this._rays;
         if (!rays.visible) return;
         gsap.killTweensOf(rays.scale);
-        gsap.to(rays.scale, { x: 0, y: 0, duration: RAYS.outSeconds, ease: 'back.in' });
+        gsap.to(rays.scale, { x: 0, y: 0, duration: EFFECTS.rays.outSeconds, ease: 'back.in' });
         gsap.to(rays, {
             alpha: 0,
-            duration: RAYS.outSeconds,
+            duration: EFFECTS.rays.outSeconds,
             onComplete: () => {
                 gsap.killTweensOf(rays); // stops the endless rotation too
                 rays.visible = false;
@@ -490,8 +423,9 @@ export default class MainScene extends BaseScene {
 
     /** Win jolt on the game layer, sized to the screen so it feels the same on any device. */
     private _shakeCamera(): void {
-        const intensity = Math.min(this.app.screen.width, this.app.screen.height) * 0.01;
-        PlaneBasicAnimations.cameraShake(this._world, intensity, 2);
+        const shake = EFFECTS.win.cameraShake;
+        const intensity = Math.min(this.app.screen.width, this.app.screen.height) * shake.intensity;
+        PlaneBasicAnimations.cameraShake(this._world, intensity, shake.seconds);
     }
 
     private _onClaim(): void {

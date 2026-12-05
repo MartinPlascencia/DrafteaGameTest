@@ -4,10 +4,11 @@ import ShapeButton from '../../../helpers/ShapeButton';
 import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
 import BetWheel from './BetWheel';
 import { BET_LIMITS, BUTTON_STYLE, COLORS, OPTION_SELECTED_STYLE, textStyle } from './theme';
+import { TEXTS, LAYOUT, GAME } from '../../../data/coinflip/config';
 
 const PANEL = { width: 560, height: 1000, radius: 40 };
 /** Quick jump size for the -/+ buttons. */
-const QUICK_STEP = 50;
+const QUICK_STEP = GAME.quickStep;
 /** Quick buttons: small, at the right edge of the panel, clear of the wheel's drag area. */
 const STEP_BUTTON = { width: 130, height: 68, right: 40 };
 
@@ -35,10 +36,7 @@ export default class BetWheelPopup extends Container {
         this._backdrop.on('pointertap', () => this.cancel());
         this.addChild(this._backdrop);
 
-        this._panel.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.5 }, portraitSize: { x: 0.85, y: 0.8 },
-            landscapePosition: { x: 0.5, y: 0.5 }, landscapeSize: { x: 0.5, y: 0.88 },
-        });
+        this._panel.scaler.setSizes(LAYOUT.betPicker);
         this._panel.scaler.setOriginalSize(PANEL.width, PANEL.height);
         this.addChild(this._panel);
         this._panel.addChild(this._panelContent);
@@ -50,7 +48,7 @@ export default class BetWheelPopup extends Container {
         background.eventMode = 'static'; // taps on the panel don't reach the backdrop
         this._panelContent.addChild(background);
 
-        const title = new Text({ text: 'CHOOSE YOUR BET', style: textStyle(46) });
+        const title = new Text({ text: TEXTS.betPicker.title, style: textStyle(46) });
         title.anchor.set(0.5);
         title.y = -PANEL.height / 2 + 70;
         this._panelContent.addChild(title);
@@ -69,7 +67,7 @@ export default class BetWheelPopup extends Container {
 
         const confirm = new ShapeButton({
             width: 320, height: 104, radius: 30, style: BUTTON_STYLE,
-            text: 'CONFIRM', textStyle: textStyle(48),
+            text: TEXTS.betPicker.confirm, textStyle: textStyle(48),
             onClick: () => this.confirm(),
         });
         confirm.y = PANEL.height / 2 - 95;

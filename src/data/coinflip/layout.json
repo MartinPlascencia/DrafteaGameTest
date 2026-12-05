@@ -1,0 +1,152 @@
+{
+    "coin": {
+        "portraitPosition": {
+            "x": 0.5,
+            "y": 0.35
+        },
+        "portraitSize": {
+            "x": 0.75,
+            "y": 0.45
+        },
+        "landscapePosition": {
+            "x": 0.42,
+            "y": 0.5
+        },
+        "landscapeSize": {
+            "x": 0.45,
+            "y": 0.65
+        }
+    },
+    "balance": {
+        "portraitPosition": {
+            "x": 0.04,
+            "y": 0.975
+        },
+        "portraitSize": {
+            "x": 0.9,
+            "y": 0.1
+        },
+        "landscapePosition": {
+            "x": 0.025,
+            "y": 0.96
+        },
+        "landscapeSize": {
+            "x": 0.36,
+            "y": 0.15
+        }
+    },
+    "controls": {
+        "_comment": "flipDiameter / gap / columnGap are in the panel's design units (gap: portrait row, columnGap: landscape column).",
+        "flipDiameter": 280,
+        "gap": 50,
+        "columnGap": 90,
+        "screen": {
+            "portraitPosition": {
+                "x": 0.5,
+                "y": 0.75
+            },
+            "portraitSize": {
+                "x": 0.92,
+                "y": 0.25
+            },
+            "landscapePosition": {
+                "x": 0.8,
+                "y": 0.5
+            },
+            "landscapeSize": {
+                "x": 0.3,
+                "y": 0.9
+            }
+        }
+    },
+    "toast": {
+        "portraitPosition": {
+            "x": 0.5,
+            "y": 0.615
+        },
+        "portraitSize": {
+            "x": 0.9,
+            "y": 0.07
+        },
+        "landscapePosition": {
+            "x": 0.45,
+            "y": 0.89
+        },
+        "landscapeSize": {
+            "x": 0.5,
+            "y": 0.1
+        }
+    },
+    "betPicker": {
+        "portraitPosition": {
+            "x": 0.5,
+            "y": 0.5
+        },
+        "portraitSize": {
+            "x": 0.85,
+            "y": 0.8
+        },
+        "landscapePosition": {
+            "x": 0.5,
+            "y": 0.5
+        },
+        "landscapeSize": {
+            "x": 0.5,
+            "y": 0.88
+        }
+    },
+    "winScreen": {
+        "portraitPosition": {
+            "x": 0.5,
+            "y": 0.45
+        },
+        "portraitSize": {
+            "x": 0.92,
+            "y": 0.6
+        },
+        "landscapePosition": {
+            "x": 0.5,
+            "y": 0.5
+        },
+        "landscapeSize": {
+            "x": 0.6,
+            "y": 0.85
+        }
+    },
+    "connectionBanner": {
+        "portraitPosition": {
+            "x": 0.5,
+            "y": 0.05
+        },
+        "portraitSize": {
+            "x": 0.7,
+            "y": 0.05
+        },
+        "landscapePosition": {
+            "x": 0.5,
+            "y": 0.06
+        },
+        "landscapeSize": {
+            "x": 0.35,
+            "y": 0.08
+        }
+    },
+    "connectionPanel": {
+        "portraitPosition": {
+            "x": 0.5,
+            "y": 0.5
+        },
+        "portraitSize": {
+            "x": 0.88,
+            "y": 0.45
+        },
+        "landscapePosition": {
+            "x": 0.5,
+            "y": 0.5
+        },
+        "landscapeSize": {
+            "x": 0.5,
+            "y": 0.7
+        }
+    }
+}

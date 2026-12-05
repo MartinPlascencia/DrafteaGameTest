@@ -2,6 +2,7 @@ import { Assets, Container, Sprite, Text, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import ScaledContainer from '../../../helpers/Scale/ScaledContainer';
 import { COLORS, formatMoney, textStyle } from './theme';
+import { TEXTS } from '../../../data/coinflip/config';
 
 const ICON_HEIGHT = 80;
 const DESIGN = { width: 420, height: 100 };
@@ -28,7 +29,7 @@ export default class BalanceView extends ScaledContainer {
         this._icon.anchor.set(0, 1);
         this._fitIcon();
 
-        const caption = new Text({ text: 'BALANCE', style: textStyle(24, COLORS.textMuted, { align: 'left' }) });
+        const caption = new Text({ text: TEXTS.balanceCaption, style: textStyle(24, COLORS.textMuted, { align: 'left' }) });
         caption.anchor.set(0, 1);
         caption.position.set(ICON_HEIGHT + 16, -52);
 

@@ -1,6 +1,7 @@
 import { Assets, BlurFilter, Container, DestroyOptions, Sprite, Spritesheet, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import { CoinSide } from '../../../types/coinflip';
+import { EFFECTS } from '../../../data/coinflip/config';
 
 /** Clip names in assets/spritesheets/coin_animation.json. */
 export type CoinClip = 'start_heads' | 'start_tails' | 'loop' | 'end_heads' | 'end_tails';
@@ -16,27 +17,21 @@ export type CoinClip = 'start_heads' | 'start_tails' | 'loop' | 'end_heads' | 'e
 const LOOP_ENTRY: Record<CoinSide, number> = { heads: 3, tails: 7 };
 const LOOP_EXIT: Record<CoinSide, number> = { heads: 5, tails: 1 };
 
-/** Milliseconds per frame. The landing slows down frame by frame to settle. */
+/** Frame timing (ms per frame), minimum loops, Turbo speed and blur: effects.json "coin". */
 const TIMING = {
-    start: 33,
-    loop: 40,
-    end: [45, 55, 70, 90, 120],
+    start: EFFECTS.coin.frameMs.start,
+    loop: EFFECTS.coin.frameMs.loop,
+    /** One value per landing frame: the landing slows down frame by frame to settle. */
+    end: EFFECTS.coin.frameMs.end,
     /** Full turns of the loop before landing, even if the result is already known (Turbo skips them). */
-    minLoops: 2,
+    minLoops: EFFECTS.coin.minLoops,
 };
 
 /** Playback speed while Turbo is on. */
-const TURBO_SPEED = 4;
+const TURBO_SPEED = EFFECTS.coin.turboSpeed;
 
-/** Horizontal motion blur while the coin spins on the loop. */
-const BLUR = {
-    loopStrengthX: 10,
-    /** Seconds to blend in when the loop starts / out when it ends (divided by speed). */
-    inSeconds: 0.25,
-    outSeconds: 0.2,
-    /** Blur passes: 2 is plenty for a fast spin and cheap on low-end phones. */
-    quality: 2,
-};
+/** Horizontal motion blur while the coin spins on the loop (blend in / out seconds are divided by speed). */
+const BLUR = EFFECTS.coin.blur;
 
 type Phase = 'idle' | 'start' | 'loop' | 'end';
 

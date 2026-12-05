@@ -1,0 +1,104 @@
+{
+    "win": {
+        "revealDelay": 1.8,
+        "cameraShake": {
+            "intensity": 0.01,
+            "seconds": 2
+        },
+        "coinWiggle": {
+            "seconds": 0.18,
+            "scale": 1.18
+        }
+    },
+    "rays": {
+        "sizeVsCoin": 2.4,
+        "secondsPerTurn": 8,
+        "inSeconds": 0.35,
+        "outSeconds": 0.3
+    },
+    "splashes": {
+        "multiplier": {
+            "id": "glow_circle",
+            "numberOfParticles": 16,
+            "speed": 3.5,
+            "size": {
+                "from": 0.25,
+                "to": 0.6
+            },
+            "disappearSeconds": {
+                "min": 0.2,
+                "max": 0.5
+            },
+            "ignoreGravity": true
+        },
+        "coinWin": {
+            "id": "glow_circle",
+            "numberOfParticles": 28,
+            "speed": 6,
+            "size": {
+                "from": 0.5,
+                "to": 1.2
+            },
+            "disappearSeconds": {
+                "min": 0.35,
+                "max": 0.8
+            },
+            "ignoreGravity": true
+        }
+    },
+    "coin": {
+        "_comment": "Milliseconds per frame (end: one value per landing frame, slowing down to settle). minLoops: full loop turns before landing (Turbo skips them).",
+        "frameMs": {
+            "start": 33,
+            "loop": 40,
+            "end": [
+                45,
+                55,
+                70,
+                90,
+                120
+            ]
+        },
+        "minLoops": 2,
+        "turboSpeed": 4,
+        "blur": {
+            "loopStrengthX": 10,
+            "inSeconds": 0.25,
+            "outSeconds": 0.2,
+            "quality": 2
+        }
+    },
+    "winScreen": {
+        "countUpSeconds": 1.4,
+        "amountWiggle": {
+            "seconds": 0.15,
+            "scale": 1.15
+        },
+        "closeSeconds": 0.3,
+        "backdropAlpha": 0.75,
+        "coinBursts": {
+            "_comment": "y: where they burst from, fraction of screen height. size / speed are fractions of the screen's shorter side.",
+            "times": 7,
+            "secondsBetween": 0.3,
+            "y": 0.2,
+            "numberOfParticles": 14,
+            "size": {
+                "from": 0.056,
+                "to": 0.096
+            },
+            "speed": 0.009,
+            "frameRate": 30,
+            "frameRateVariation": 0.4,
+            "randomDirection": true,
+            "randomAngle": true,
+            "disappearSeconds": {
+                "min": 1.4,
+                "max": 2.2
+            }
+        }
+    },
+    "toastSeconds": 2.2,
+    "connectionArrow": {
+        "secondsPerTurn": 0.9
+    }
+}

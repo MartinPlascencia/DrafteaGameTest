@@ -4,17 +4,24 @@ import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
 import ShapeButton from '../../../helpers/ShapeButton';
 import { CoinSide } from '../../../types/coinflip';
 import { BUTTON_STYLE, COLORS, OPTION_SELECTED_STYLE, OPTION_STYLE, textStyle } from './theme';
+import { TEXTS } from '../../../data/coinflip/config';
 
 const SIDES: CoinSide[] = ['heads', 'tails'];
+
+/** Where the list opens, relative to the button. */
+export type ListDirection = 'up' | 'down' | 'left';
 const FACE_FRAME: Record<CoinSide, string> = { heads: 'start_heads-0', tails: 'start_tails-0' };
-const LABEL: Record<CoinSide, string> = { heads: 'HEADS', tails: 'TAILS' };
+/** Side names: texts.json "sides". */
+const LABEL: Record<CoinSide, string> = TEXTS.sides;
 
 const SIZE = { width: 330, height: 110 };
+/** Space between the button and its open list. */
+const LIST_GAP = 14;
 const OPTION = { width: 306, height: 96, gap: 12, padding: 12 };
 
 /**
  * Heads / tails dropdown: a button showing the current pick (coin face + name + caret) that opens a
- * small list with both sides. The list opens up or down (setDirection), depending on where the
+ * small list with both sides. The list opens up, down or to the left (setDirection), depending on where the
  * selector sits on screen.
  */
 export default class SideSelector extends Container {
@@ -23,7 +30,7 @@ export default class SideSelector extends Container {
     public onToggle?: (open: boolean) => void;
 
     private _side: CoinSide = 'heads';
-    private _direction: 'up' | 'down' = 'up';
+    private _direction: ListDirection = 'up';
     private _button: ShapeButton;
     private _icon: Sprite;
     private _label: Text;
@@ -77,10 +84,12 @@ export default class SideSelector extends Container {
     }
 
     /** Where the list opens: 'up' when the selector is low on screen, 'down' when it is high. */
-    public setDirection(direction: 'up' | 'down'): void {
+    public setDirection(direction: ListDirection): void {
         this._direction = direction;
         this._placeList();
+        // The caret (drawn pointing down) points where the list will open.
         this._caret.scale.y = direction === 'up' ? -1 : 1;
+        this._caret.rotation = direction === 'left' ? Math.PI / 2 : 0;
     }
 
     public open(): void {
@@ -116,6 +125,11 @@ export default class SideSelector extends Container {
 
     public get enabled(): boolean {
         return this._button.enabled;
+    }
+
+    /** Room the open list takes below / above the button (list + its gap to the button). */
+    public get listExtent(): number {
+        return this._listHeight + LIST_GAP;
     }
 
     public get designSize(): { width: number, height: number } {
@@ -158,13 +172,17 @@ export default class SideSelector extends Container {
      * Uses the fixed list height: the measured one is 0 while the list is scaled to 0.
      */
     private _placeList(): void {
-        const gap = 14;
-        if (this._direction === 'up') {
-            this._list.pivot.y = this._listHeight;
-            this._list.y = -SIZE.height / 2 - gap;
+        const gap = LIST_GAP;
+        if (this._direction === 'left') {
+            // Pivot on the list's right edge, centred: it pops out sideways from the button.
+            this._list.pivot.set(SIZE.width / 2, this._listHeight / 2);
+            this._list.position.set(-SIZE.width / 2 - gap, 0);
+        } else if (this._direction === 'up') {
+            this._list.pivot.set(0, this._listHeight);
+            this._list.position.set(0, -SIZE.height / 2 - gap);
         } else {
-            this._list.pivot.y = 0;
-            this._list.y = SIZE.height / 2 + gap;
+            this._list.pivot.set(0, 0);
+            this._list.position.set(0, SIZE.height / 2 + gap);
         }
     }
 

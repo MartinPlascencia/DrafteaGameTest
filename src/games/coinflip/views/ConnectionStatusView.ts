@@ -5,15 +5,17 @@ import ShapeButton from '../../../helpers/ShapeButton';
 import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
 import { ConnectionStatus } from '../RoundController';
 import { BUTTON_STYLE, COLORS, textStyle } from './theme';
+import { TEXTS, EFFECTS, LAYOUT } from '../../../data/coinflip/config';
 
 const BANNER = { width: 520, height: 90 };
 /** Rotating arrow in the banner: its ring is a bit left of the image centre (the head sticks out right). */
-const ARROW = { size: 66, anchorX: 0.46, anchorY: 0.51, secondsPerTurn: 0.9 };
+const ARROW = { size: 66, anchorX: 0.46, anchorY: 0.51, secondsPerTurn: EFFECTS.connectionArrow.secondsPerTurn };
 const PANEL = { width: 640, height: 460 };
 
+/** Blocking panel texts per status: texts.json "connection". */
 const BLOCKING: Partial<Record<ConnectionStatus, { title: string, message: string, button: string }>> = {
-    replaced: { title: 'PLAYING ELSEWHERE', message: 'This game was opened in\nanother tab or device.', button: 'PLAY HERE' },
-    failed: { title: "CAN'T CONNECT", message: 'The game server is not\nanswering right now.', button: 'RETRY' },
+    replaced: TEXTS.connection.replaced,
+    failed: TEXTS.connection.failed,
 };
 
 /**
@@ -44,10 +46,7 @@ export default class ConnectionStatusView extends Container {
         // Banner
         this._banner.eventMode = 'none';
         this._banner.scaler.setOriginalSize(BANNER.width, BANNER.height);
-        this._banner.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.05 }, portraitSize: { x: 0.7, y: 0.05 },
-            landscapePosition: { x: 0.5, y: 0.06 }, landscapeSize: { x: 0.35, y: 0.08 },
-        });
+        this._banner.scaler.setSizes(LAYOUT.connectionBanner);
         const pill = new Graphics()
             .roundRect(-BANNER.width / 2, -BANNER.height / 2, BANNER.width, BANNER.height, BANNER.height / 2)
             .fill({ color: COLORS.panel, alpha: 0.92 })
@@ -66,10 +65,7 @@ export default class ConnectionStatusView extends Container {
         // Blocking panel
         this._backdrop.eventMode = 'static'; // blocks the game underneath
         this._panel.scaler.setOriginalSize(PANEL.width, PANEL.height);
-        this._panel.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.5 }, portraitSize: { x: 0.88, y: 0.45 },
-            landscapePosition: { x: 0.5, y: 0.5 }, landscapeSize: { x: 0.5, y: 0.7 },
-        });
+        this._panel.scaler.setSizes(LAYOUT.connectionPanel);
         const panelBackground = new Graphics()
             .roundRect(-PANEL.width / 2, -PANEL.height / 2, PANEL.width, PANEL.height, 40)
             .fill(COLORS.panel)
@@ -98,7 +94,7 @@ export default class ConnectionStatusView extends Container {
         this._status = status;
 
         const showBanner = status === 'connecting' || status === 'reconnecting';
-        this._bannerText.text = status === 'connecting' ? 'Connecting...' : 'Reconnecting...';
+        this._bannerText.text = status === 'connecting' ? TEXTS.connection.connecting : TEXTS.connection.reconnecting;
         if (showBanner && !this._banner.visible) {
             this._banner.visible = true;
             gsap.killTweensOf(this._bannerArrow);

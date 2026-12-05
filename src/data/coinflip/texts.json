@@ -1,0 +1,56 @@
+{
+    "lossMessages": [
+        "Not this time. Good luck!",
+        "Better luck next time!",
+        "So close! Good luck out there",
+        "Not your flip this time",
+        "Tough one! Good luck!",
+        "The coin had other plans"
+    ],
+    "notices": {
+        "flip_failed": "Flip failed. Your bet was not taken.",
+        "insufficient_balance": "Not enough balance for this bet",
+        "invalid_bet": "That bet is not allowed",
+        "quote_expired": "The multiplier was updated. Flip again to confirm.",
+        "bet_not_placed": "Connection lost. Your bet was not placed.",
+        "multiplier_updated": "Multiplier updated to x{multiplier}",
+        "session_reset": "Your previous session expired. Starting a new one.",
+        "error": "Something went wrong. Try again."
+    },
+    "multiplierChanged": "Multiplier changed to x{multiplier}",
+    "flip": "FLIP",
+    "turbo": "TURBO",
+    "sides": {
+        "heads": "HEADS",
+        "tails": "TAILS"
+    },
+    "bet": {
+        "caption": "BET",
+        "multiplierCaption": "MULTIPLIER",
+        "estimateCaption": "EST. WIN"
+    },
+    "balanceCaption": "BALANCE",
+    "betPicker": {
+        "title": "CHOOSE YOUR BET",
+        "confirm": "CONFIRM"
+    },
+    "winScreen": {
+        "title": "YOU WIN!",
+        "multiplierCaption": "MULTIPLIER",
+        "claim": "CLAIM"
+    },
+    "connection": {
+        "connecting": "Connecting...",
+        "reconnecting": "Reconnecting...",
+        "replaced": {
+            "title": "PLAYING ELSEWHERE",
+            "message": "This game was opened in\nanother tab or device.",
+            "button": "PLAY HERE"
+        },
+        "failed": {
+            "title": "CAN'T CONNECT",
+            "message": "The game server is not\nanswering right now.",
+            "button": "RETRY"
+        }
+    }
+}

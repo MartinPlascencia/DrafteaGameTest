@@ -1,6 +1,7 @@
 import { TextStyleOptions } from 'pixi.js';
 import { MAIN_TEXT_STYLE } from '../../../data/fonts';
 import { ShapeStyle } from '../../../helpers/ShapeButton';
+import { GAME } from '../../../data/coinflip/config';
 
 /** Colors of the coin flip UI, in one place. */
 export const COLORS = {
@@ -27,8 +28,8 @@ export function textStyle(fontSize: number, fill: number = COLORS.text, extra: P
     return { ...MAIN_TEXT_STYLE, fontSize, fill, align: 'center', ...extra };
 }
 
-/** Bets the picker offers (the server accepts 1 to 5000; the game offers 1 to 1000). */
-export const BET_LIMITS = { min: 1, max: 1000, default: 10 };
+/** Bets the picker offers: game.json "betLimits" (the server accepts 1 to 5000). */
+export const BET_LIMITS = GAME.betLimits;
 
 /** Display format for money: 1234.5 -> "1,234.50". The number itself always comes from the server. */
 export function formatMoney(value: number): string {

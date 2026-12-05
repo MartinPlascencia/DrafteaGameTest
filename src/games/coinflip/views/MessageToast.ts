@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import ScaledContainer from '../../../helpers/Scale/ScaledContainer';
 import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
 import { COLORS, textStyle } from './theme';
+import { EFFECTS, LAYOUT } from '../../../data/coinflip/config';
 
 const SIZE = { width: 760, height: 120, padding: 40 };
 
@@ -25,13 +26,10 @@ export default class MessageToast extends ScaledContainer {
         this._content.addChild(this._background, this._text);
         this.addChild(this._content);
         this.scaler.setOriginalSize(SIZE.width, SIZE.height);
-        this.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.615 }, portraitSize: { x: 0.9, y: 0.07 },
-            landscapePosition: { x: 0.45, y: 0.86 }, landscapeSize: { x: 0.5, y: 0.1 },
-        });
+        this.scaler.setSizes(LAYOUT.toast);
     }
 
-    public show(message: string, seconds: number = 2.2): void {
+    public show(message: string, seconds: number = EFFECTS.toastSeconds): void {
         this._text.text = message;
         this._text.scale.set(1);
         const maxText = SIZE.width - SIZE.padding * 2;
