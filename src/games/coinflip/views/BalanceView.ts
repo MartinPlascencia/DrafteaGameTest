@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import ScaledContainer from '../../../helpers/Scale/ScaledContainer';
 import { COLORS, formatMoney, textStyle } from './theme';
 import { TEXTS } from '../../../data/coinflip/config';
+import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
 
 const ICON_HEIGHT = 80;
 const DESIGN = { width: 420, height: 100 };
@@ -15,6 +16,10 @@ const DESIGN = { width: 420, height: 100 };
  */
 export default class BalanceView extends ScaledContainer {
     private _icon: Sprite;
+    /** Everything drawn; wiggled instead of the view itself (its scale belongs to the screen scaler). */
+    private _content: Container;
+    /** Invisible point at the wallet's centre: where flying coins land. */
+    private _coinTarget: Container = new Container();
     private _value: Text;
     /** What the text shows right now (it rolls toward the latest server balance). */
     private _shown = { value: 0 };
@@ -23,6 +28,7 @@ export default class BalanceView extends ScaledContainer {
     constructor() {
         super();
         const content = new Container();
+        this._content = content;
         this.addChild(content);
 
         this._icon = new Sprite(Assets.get<Texture>('draftea-wallet-purple-glow'));
@@ -38,6 +44,9 @@ export default class BalanceView extends ScaledContainer {
         this._value.position.set(ICON_HEIGHT + 16, 6);
 
         content.addChild(this._icon, caption, this._value);
+        // The icon is anchored at its bottom-left corner (0, 0): its centre is half its size up and right.
+        this._coinTarget.position.set(ICON_HEIGHT / 2, -ICON_HEIGHT / 2);
+        content.addChild(this._coinTarget);
         this.scaler.setOriginalSize(DESIGN.width, DESIGN.height);
     }
 
@@ -45,6 +54,18 @@ export default class BalanceView extends ScaledContainer {
      * Shows a balance the server sent. With animate, the number rolls from the current one to it
      * (it always ends exactly on the server's value). null = not known yet.
      */
+    /** A quick wiggle (e.g. coins arriving). Restarts cleanly if called again mid-wiggle. */
+    public wiggle(): void {
+        gsap.killTweensOf(this._content.scale);
+        this._content.scale.set(1);
+        PlaneBasicAnimations.wiggleObject(this._content, 0.15, 1.15);
+    }
+
+    /** Where coins flying into the balance should land (the wallet's centre). */
+    public get coinTarget(): Container {
+        return this._coinTarget;
+    }
+
     public setBalance(balance: number | null, animate: boolean = true): void {
         gsap.killTweensOf(this._shown);
         if (balance === null) {

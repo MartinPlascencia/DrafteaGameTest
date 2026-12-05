@@ -71,6 +71,14 @@
         {
             "name": "win_coins",
             "url": "assets/sounds/win_coins.mp3"
+        },
+        {
+            "name": "win_sound",
+            "url": "assets/sounds/win_sound.mp3"
+        },
+        {
+            "name": "cash",
+            "url": "assets/sounds/cash.mp3"
         }
     ]
 }

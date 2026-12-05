@@ -8,6 +8,11 @@
         "coinWiggle": {
             "seconds": 0.18,
             "scale": 1.18
+        },
+        "coinsToBalance": {
+            "texture": "coin_face_tails",
+            "count": 3,
+            "secondsBetween": 0.1
         }
     },
     "rays": {

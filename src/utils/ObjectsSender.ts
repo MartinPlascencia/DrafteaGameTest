@@ -4,6 +4,9 @@ import gsap from 'gsap';
 import Pool from './Pool';
 
 export default class ObjectsSender extends Container {
+    /** Seconds each object takes to fly from its start to its target. */
+    public static readonly FLY_SECONDS = 0.5;
+
     private _pool!: Pool<ScaledSprite>;
     private _pendingCalls: Set<gsap.core.Tween> = new Set();
 
@@ -27,7 +30,7 @@ export default class ObjectsSender extends Container {
 
     public sendObjects(id: string, fromObject: Sprite | Container, toObject : Sprite | Container, count: number = 3,
         delay: number = 0.1, offsetFrom?: {x: number, y: number}, offsetTo?: {x: number, y: number}): void {
-        const duration = 0.7;
+        const duration = ObjectsSender.FLY_SECONDS;
         const fromGlobalPos = this.toLocal(fromObject.getGlobalPosition());
         const toGlobalPos = this.toLocal(toObject.getGlobalPosition());
         for (let i = 0; i < count; i++) {

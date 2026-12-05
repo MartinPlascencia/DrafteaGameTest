@@ -211,7 +211,10 @@ export default class MainScene extends BaseScene {
         // Above everything except the confetti.
         this._winScreen = new WinScreen();
         this._winScreen.onClaim = () => this._onClaim();
-        this._winScreen.onClosed = () => this._refreshControls(); // safety net: re-check once it is gone
+        this._winScreen.onClosed = () => {
+            this._refreshControls(); // safety net: re-check once it is gone
+            this._sendCoinsToBalance();
+        };
         this.addChild(this._winScreen);
     }
 
@@ -311,6 +314,18 @@ export default class MainScene extends BaseScene {
         this._coin.abort(); // no round exists: back to the face it showed, no landing
         this._setTurboMode(false);
     };
+
+    /** After CLAIM: a few coins fly from the coin to the wallet (the balance rolls up as the ack lands). */
+    private _sendCoinsToBalance(): void {
+        const coins = EFFECTS.win.coinsToBalance;
+        this._objectsSender.sendObjects(coins.texture, this._coin, this._balance.coinTarget, coins.count, coins.secondsBetween);
+        // The first coin leaves right away, so it lands after one flight: wiggle the balance then.
+        gsap.delayedCall(ObjectsSender.FLY_SECONDS, () => {
+            if (this.destroyed) return;
+            this._balance.wiggle();
+            sound.playSound('cash');
+        });
+    }
 
     /** Removes the "choose your side" hint (pulse + message), if it is still up. */
     private _clearChooseSideHint(): void {
@@ -428,6 +443,7 @@ export default class MainScene extends BaseScene {
             this._hideRays();
             // The win screen shows the server's payout and applied multiplier; the win sound with it.
             sound.playSound('win_coins');
+            sound.playSound('win_sound');
             this._winScreen.show({ payout: round.payout, multiplier: round.multiplier });
             return; // settled on CLAIM
         }
