@@ -26,7 +26,7 @@ export default class MessageToast extends ScaledContainer {
         this.addChild(this._content);
         this.scaler.setOriginalSize(SIZE.width, SIZE.height);
         this.scaler.setSizes({
-            portraitPosition: { x: 0.5, y: 0.64 }, portraitSize: { x: 0.9, y: 0.07 },
+            portraitPosition: { x: 0.5, y: 0.615 }, portraitSize: { x: 0.9, y: 0.07 },
             landscapePosition: { x: 0.45, y: 0.86 }, landscapeSize: { x: 0.5, y: 0.1 },
         });
     }

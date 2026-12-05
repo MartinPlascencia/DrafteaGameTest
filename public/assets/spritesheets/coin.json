@@ -166,7 +166,7 @@
 "meta": {
 	"app": "https://www.codeandweb.com/texturepacker",
 	"version": "1.1",
-	"image": "coin.png",
+	"image": "coin.webp",
 	"format": "RGBA8888",
 	"size": {"w":505,"h":306},
 	"scale": "1",

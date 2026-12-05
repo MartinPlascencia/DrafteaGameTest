@@ -4,6 +4,7 @@ import ScaledContainer from './Scale/ScaledContainer';
 import ScaledBitmapText from './Scale/ScaledBitmapText';
 import ScaledText from './Scale/ScaledText';
 import sound from '../utils/Sound';
+import { FONTS } from '../data/fonts';
 import PlaneBasicAnimations from '../utils/PlaneBasicAnimations';
 
 export interface ButtonOptions {
@@ -16,11 +17,11 @@ export interface ButtonOptions {
 
     /** Label. Leave it out for an icon-only button. */
     text?: string;
-    /** Font family. For bitmap fonts, the `face` name from the .fnt file. Default 'grobold'. */
+    /** Font family. For bitmap fonts, the `face` name from the .fnt file. Default: the game font (FONTS.main). */
     fontFamily?: string;
     /** Font size. Default 45. */
     fontSize?: number;
-    /** true: BitmapText (fontFamily is a loaded bitmap font). false: regular Text. Default true. */
+    /** true: BitmapText (fontFamily is a loaded bitmap font). false: regular Text. Default false. */
     bitmapFont?: boolean;
     /** Text color. Tints bitmap fonts, fills regular text. Default: font's own colors / white. */
     textColor?: number | string;
@@ -98,9 +99,9 @@ export default class Button extends ScaledContainer {
     }
 
     private _createLabel(options: ButtonOptions): void {
-        const useBitmap = options.bitmapFont ?? true;
+        const useBitmap = options.bitmapFont ?? false;
         const style: Partial<TextStyleOptions> = {
-            fontFamily: options.fontFamily ?? 'grobold',
+            fontFamily: options.fontFamily ?? FONTS.main,
             fontSize: options.fontSize ?? 45,
             align: 'center',
         };

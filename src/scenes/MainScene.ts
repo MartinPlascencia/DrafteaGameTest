@@ -62,6 +62,19 @@ function coinWinSplash(scale: number): ParticlesData {
     };
 }
 
+/**
+ * Shown on a lost flip. Friendly, but none of them suggests the next flip is more likely to win
+ * (this is a real-money game: no nudging to chase losses).
+ */
+const LOSS_MESSAGES = [
+    'Not this time. Good luck!',
+    'Better luck next time!',
+    'So close! Good luck out there',
+    'Not your flip this time',
+    'Tough one! Good luck!',
+    'The coin had other plans',
+];
+
 /** What each controller notice says to the player. Never implies a result the server didn't send. */
 function noticeText(notice: Notice): string {
     switch (notice.kind) {
@@ -111,6 +124,7 @@ export default class MainScene extends BaseScene {
     private _roundToSettle: Round | null = null;
     /** The next quote follows a bet the player just picked: celebrate it. */
     private _celebrateNextQuote: boolean = false;
+    private _lastLossMessage: number = -1;
     /** While the coin is in the air the FLIP button is the TURBO button. */
     private _turboMode: boolean = false;
 
@@ -332,7 +346,7 @@ export default class MainScene extends BaseScene {
 
     private _onSpin = (): void => {
         this._controls.sideSelector.close();
-        this._coin.spin(); // open-ended: it only lands on a result the server sends
+        this._startCoinSpin();
         this._setTurboMode(true); // shown, but usable only once the result is here
     };
 
@@ -340,6 +354,20 @@ export default class MainScene extends BaseScene {
         this._coin.abort(); // no round exists: back to the face it showed, no landing
         this._setTurboMode(false);
     };
+
+    /** A random line from LOSS_MESSAGES, never the same one twice in a row. */
+    private _nextLossMessage(): string {
+        let index = Math.floor(Math.random() * LOSS_MESSAGES.length);
+        if (LOSS_MESSAGES.length > 1 && index === this._lastLossMessage) index = (index + 1) % LOSS_MESSAGES.length;
+        this._lastLossMessage = index;
+        return LOSS_MESSAGES[index];
+    }
+
+    /** The coin takes off: open-ended spin (it only lands on a result the server sends) + flip sound. */
+    private _startCoinSpin(): void {
+        this._coin.spin();
+        sound.playSound('flip_coin');
+    }
 
     /** FLIP when idle, TURBO while the coin is in the air. */
     private _onFlipButton(): void {
@@ -383,20 +411,22 @@ export default class MainScene extends BaseScene {
             this._toast.show(`Multiplier changed to x${round.multiplier.toFixed(2)}`);
         }
 
-        if (!this._coin.isSpinning) this._coin.spin();
+        if (!this._coin.isSpinning) this._startCoinSpin(); // a recovered round: the coin was resting
         const landed = this._coin.land(round.result);
         this._setTurboMode(true); // the result is known: TURBO can be used now
         await landed;
         if (this.destroyed) return;
         this._setTurboMode(false);
 
-        sound.playSound('reel_finished');
+        sound.playSound('coin_land'); // the coin has stopped on the server's result
         if (round.payout > 0) {
             this._shakeCamera();
             // Confetti until CLAIM. The controls stay locked (_presentingId) until CLAIM.
             this._roundToSettle = round;
             this._confetti.start();
             // A moment on the table first: glow burst on the coin + a wiggle, then the win screen.
+            // The coin's own win moment (glow, wiggle, rays + its sound), then the win screen.
+            sound.playSound('coin_win');
             this._celebrateCoin();
             this._showRays();
             await this._wait(WIN_REVEAL_DELAY);
@@ -407,6 +437,9 @@ export default class MainScene extends BaseScene {
             this._winScreen.show({ payout: round.payout, multiplier: round.multiplier });
             return; // settled on CLAIM
         }
+        // Lost: a quick red wash over the screen (scene-level effects layer) + a friendly line.
+        this.sceneManager.effects.redFade();
+        this._toast.show(this._nextLossMessage());
         this._finishPresentation(round);
     }
 

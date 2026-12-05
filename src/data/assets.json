@@ -8,12 +8,8 @@
                     "src":"assets/atlas/loading_atlas.json"
                 },
                 {
-                    "alias":"grobold",
-                    "src":"assets/bitmapFonts/grobold.fnt"
-                },
-                {
                     "alias":"analogue_pro_black",
-                    "src":"assets/fonts/AnaloguePro-Black.ttf",
+                    "src":"assets/fonts/AnaloguePro-Black.woff2",
                     "data": { "family": "Analogue Pro Black" }
                 }
             ]
@@ -32,10 +28,6 @@
                 {
                     "alias":"coin_animation",
                     "src":"assets/spritesheets/coin_animation.json"
-                },
-                {
-                    "alias":"futura_bold",
-                    "src":"assets/bitmapFonts/futuraPTBold.fnt"
                 }
             ]
         }
@@ -46,40 +38,16 @@
             "url": "assets/sounds/click2.mp3"
         },
         {
-            "name": "slot_machine",
-            "url": "assets/sounds/slot_machine.mp3"
+            "name": "flip_coin",
+            "url": "assets/sounds/flip_sound.mp3"
         },
         {
-            "name": "walking_jazz",
-            "url": "assets/sounds/walking_jazz.mp3"
+            "name": "coin_land",
+            "url": "assets/sounds/coin_land.mp3"
         },
         {
-            "name": "game_win",
-            "url": "assets/sounds/game_win.mp3"
-        },
-        {
-            "name": "error",
-            "url": "assets/sounds/error.mp3"
-        },
-        {
-            "name": "beep",
-            "url": "assets/sounds/beep.mp3"
-        },
-        {
-            "name": "drag",
-            "url": "assets/sounds/drag.mp3"
-        },
-        {
-            "name": "notification",
-            "url": "assets/sounds/notification.mp3"
-        },
-        {
-            "name": "reel_finished",
-            "url": "assets/sounds/reel_finished.mp3"
-        },
-        {
-            "name": "win_prize",
-            "url": "assets/sounds/diamond.mp3"
+            "name": "coin_win",
+            "url": "assets/sounds/coin_win.mp3"
         },
         {
             "name": "win_coins",

@@ -6,7 +6,7 @@ import { TextStyleOptions } from 'pixi.js';
  * their "data.family", and that family name is what Text styles use.
  */
 export const FONTS = {
-    /** public/assets/fonts/AnaloguePro-Black.ttf */
+    /** public/assets/fonts/AnaloguePro-Black.woff2 */
     main: 'Analogue Pro Black',
 } as const;
 
