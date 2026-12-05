@@ -77,5 +77,5 @@ Nothing in the reusable column changes. The new game adds:
 ## Assets and loading
 
 Three bundles: `load-screen` (loading atlas, font), `game-screen` (UI atlas, resting coin faces) and
-`game-extras` (flip animation, win effects). START waits for the first two plus the click sound;
+`game-extras` (flip animation, win effects). START waits for the first two plus the click and flip sounds;
 the rest loads in the background. Reasons: DECISIONS #10; numbers: PERFORMANCE.md.

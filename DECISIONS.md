@@ -252,13 +252,15 @@ the background. I chose the last one.
 | Bundle | Contents | When | Blocks |
 |---|---|---|---|
 | `load-screen` | loading atlas, font (preloaded from `index.html`) | page load | the loading screen |
-| `game-screen` + click sound | UI atlas, resting heads and tails faces | during the loading bar | **START** |
-| `game-extras` + other sounds | flip animation, reward rays, win coins, game sounds | right after START is tappable, in the background | only **FLIP** (the flip animation) |
+| `game-screen` + click and flip sounds | UI atlas, resting heads and tails faces | during the loading bar | **START** |
+| `game-extras` + other sounds | flip animation, reward rays, win coins, land / win / celebration sounds | right after START is tappable, in the background | only **FLIP** (the flip animation) |
 
 **How I decided what loads before the first interaction:** I asked what the very first screen
 draws and what the first tap needs. The first screen is the coin at rest, the bet controls and the
 balance, so START needs the UI atlas, the two static coin faces and the click sound (the START tap
-itself makes it). Nothing else is visible until the first flip, and before that the player has to
+itself makes it). The flip sound comes too: I cut it down to ~9 kB, so it costs almost nothing and
+the very first flip always has it. The land and win sounds can wait, because the first flip can't
+start before the flip animation, which loads in the same background batch and is much bigger. Nothing else is visible until the first flip, and before that the player has to
 choose a side and a bet, which gives the background download a few seconds. So the biggest file,
 the 262 kB flip animation, moved out of the critical path, and the coin shows still faces until it
 arrives.
@@ -277,8 +279,8 @@ of the 899 kB total (PERFORMANCE.md). Other savings along the way: WebP images, 
 a re-exported UI atlas (153 → 15 kB), unused sounds and fonts removed.
 
 **Rejected:** compressing the coin animation harder (saved ~75 kB, looked visibly worse); loading
-the game sounds before START (~110 kB more, pushed START past 3 s for sounds the first screen
-doesn't play).
+all the game sounds before START (~110 kB more at the time, pushing START past 3 s for sounds the
+first screen doesn't play).
 
 **Revisit:** fetch the first quote in parallel with the assets, and add size budgets to the build.
 
