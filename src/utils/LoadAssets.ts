@@ -3,7 +3,11 @@ export default class LoadAssets {
 
     public async loadManifest(manifest: AssetsManifest): Promise<void> {
         return new Promise((resolve, reject) => {
-            Assets.init({manifest}).then(() => {
+            // preferWorkers: false: images load on the main thread, so the <link rel="preload"> copies in
+            // index.html are reused (a worker can't see them) and they show up in the page's own
+            // resource timings (StartupTimings). Decoding still happens off the main thread
+            // (createImageBitmap), and this game only loads a handful of images.
+            Assets.init({ manifest, preferences: { preferWorkers: false } }).then(() => {
                 resolve();
             }).catch((error) => {
                 console.error('Error loading manifest:', error);

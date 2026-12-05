@@ -64,10 +64,15 @@ export default class MainScene extends BaseScene {
     /** The next quote follows a bet the player just picked: celebrate it. */
     private _celebrateNextQuote: boolean = false;
     private _lastLossMessage: number = -1;
+    /** Resolves once the flip animation (background bundle) has loaded. FLIP waits for it. */
+    private _coinAnimationReady: Promise<void> = Promise.resolve();
+    /** The flip animation gave up loading: stop showing "Loading..." (the player was told). */
+    private _coinAnimationFailed: boolean = false;
     /** While the coin is in the air the FLIP button is the TURBO button. */
     private _turboMode: boolean = false;
 
-    private _side: CoinSide = this._controller.pick;
+    /** null until the player picks a side: the first flip needs a choice (FLIP is off until then). */
+    private _side: CoinSide | null = null;
     private _bet: number = this._controller.bet;
 
     public init(): void {
@@ -95,8 +100,18 @@ export default class MainScene extends BaseScene {
         c.on('abort', this._onAbort);
         c.on('present', this._onPresent);
         c.on('notice', this._onNotice);
+        // The flip animation loads after START (background): FLIP stays off until it is here.
+        this._coinAnimationReady = this._loadCoinAnimation();
+
         // The welcome may have arrived during the loading screen: get the current picture.
+        // (Before the hint below: a recovered round sets the side, so it needs no hint.)
         c.sync();
+
+        // First flip: the player picks a side first (also gives the flip animation time to load).
+        if (this._side === null && this._presentingId === null) {
+            PlaneBasicAnimations.pulse(this._controls.sideSelector, 1.06, 0.6);
+            this._toast.show(TEXTS.chooseSide, 3.5);
+        }
         if (c.quote === null) c.setBet(this._bet);
     }
 
@@ -132,11 +147,12 @@ export default class MainScene extends BaseScene {
         const container = new ScaledContainer();
         container.scaler.setSizes(LAYOUT.coin);
         this._coin = new CoinView();
-        this._coin.showFace(this._side);
+        this._coin.showFace(this._side ?? 'heads'); // resting on heads until the player picks
         const size = this._coin.designSize;
         container.scaler.setOriginalSize(size.width, size.height);
         // Reward rays first: they sit behind the coin and move / scale / shake with it.
-        this._rays = new Sprite(Assets.get<Texture>('rewardRays'));
+        // Texture set on the first win (_showRays): the rays load in the background after START.
+        this._rays = new Sprite(Texture.EMPTY);
         this._rays.anchor.set(0.5);
         this._rays.eventMode = 'none';
         this._rays.visible = false;
@@ -158,7 +174,10 @@ export default class MainScene extends BaseScene {
         this._world.addChild(controls);
         this._controls = controls;
 
-        controls.sideSelector.onToggle = (open) => { this._dismissLayer.visible = open; };
+        controls.sideSelector.onToggle = (open) => {
+            this._dismissLayer.visible = open;
+            if (open) PlaneBasicAnimations.stopPulse(controls.sideSelector); // found it: stop the hint pulse
+        };
         controls.sideSelector.onChange = (side) => this._onSideChanged(side);
         controls.betControl.onOpen = () => this._openBetPicker();
         controls.flipButton.onClick = () => this._onFlipButton();
@@ -221,8 +240,13 @@ export default class MainScene extends BaseScene {
     // ---------------------------------------------------------------- input
 
     private _onSideChanged(side: CoinSide): void {
+        const first = this._side === null;
         this._side = side;
         this._controller.setPick(side);
+        if (first) {
+            PlaneBasicAnimations.stopPulse(this._controls.sideSelector);
+            this._refreshControls();
+        }
         if (this._coin.isSpinning || this._coin.side === side) return;
         this._coin.showFace(side);
         // Pop the coin in on its new face. Reset first, so quick changes don't compound the scale.
@@ -288,6 +312,37 @@ export default class MainScene extends BaseScene {
         this._setTurboMode(false);
     };
 
+    /** Removes the "choose your side" hint (pulse + message), if it is still up. */
+    private _clearChooseSideHint(): void {
+        PlaneBasicAnimations.stopPulse(this._controls.sideSelector);
+        if (this._toast.message === TEXTS.chooseSide) this._toast.hide();
+    }
+
+    /**
+     * The flip animation loads after START (background bundle). Retries a couple of times; if it
+     * still fails, says so (FLIP can't work without it). Resolves either way, so a recovered round
+     * never waits forever (without the animation the coin just shows the result face).
+     */
+    private async _loadCoinAnimation(): Promise<void> {
+        const retryDelays = [1, 2]; // seconds before each retry
+        for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+            try {
+                await Assets.load('coin_animation');
+                if (this.destroyed) return;
+                this._coin.setAnimationReady();
+                this._refreshControls();
+                return;
+            } catch (error) {
+                console.warn(`[MainScene] Coin animation failed to load (attempt ${attempt + 1}):`, error);
+                if (attempt < retryDelays.length) await this._wait(retryDelays[attempt]);
+                if (this.destroyed) return;
+            }
+        }
+        this._coinAnimationFailed = true;
+        this._connectionView.setLoading(false);
+        this._toast.show(TEXTS.notices.load_failed, 6);
+    }
+
     /** A random loss line (texts.json), never the same one twice in a row. */
     private _nextLossMessage(): string {
         let index = Math.floor(Math.random() * TEXTS.lossMessages.length);
@@ -335,11 +390,17 @@ export default class MainScene extends BaseScene {
         this._refreshControls();
 
         if (info.recovered) {
-            // A round from before a drop / reload: show the side it was played on.
+            // A round from before a drop / reload: show the side it was played on (right away, so a
+            // "choose your side" hint goes before waiting for anything).
             this._side = round.pick;
             this._controls.sideSelector.side = round.pick;
+            this._clearChooseSideHint(); // the round already has a side
             this._controller.setPick(round.pick);
         }
+
+        // A round recovered right at startup can arrive before the flip animation: wait for it.
+        await this._coinAnimationReady;
+        if (this.destroyed) return;
         if (info.quotedMultiplier !== null && info.quotedMultiplier !== round.multiplier) {
             this._toast.show(fillText(TEXTS.multiplierChanged, { multiplier: round.multiplier.toFixed(2) }));
         }
@@ -388,6 +449,11 @@ export default class MainScene extends BaseScene {
     /** Rays pop in behind the coin and keep turning until _hideRays. */
     private _showRays(): void {
         const rays = this._rays;
+        if (rays.texture === Texture.EMPTY) {
+            // Background bundle (game-extras). On a very slow connection it may not be here yet: no rays.
+            if (!Assets.cache.has('rewardRays')) return;
+            rays.texture = Assets.get<Texture>('rewardRays');
+        }
         const scale = (CoinView.COIN_HEIGHT * EFFECTS.rays.sizeVsCoin) / rays.texture.orig.height;
         gsap.killTweensOf(rays);
         gsap.killTweensOf(rays.scale);
@@ -450,7 +516,13 @@ export default class MainScene extends BaseScene {
         const idle = this._controller.canFlip && !this._winScreen.isShowing && this._presentingId === null;
         this._controls.betControl.enabled = idle;
         this._controls.sideSelector.enabled = idle;
-        this._controls.flipButton.enabled = this._turboMode ? this._coin.canTurbo : idle;
+        this._controls.flipButton.enabled = this._turboMode
+            ? this._coin.canTurbo
+            : idle && this._side !== null && this._coin.isAnimationReady;
+        // Ready to flip but the animation isn't here yet: say so (spinning-arrow banner) until it is.
+        this._connectionView.setLoading(
+            idle && this._side !== null && !this._coin.isAnimationReady && !this._coinAnimationFailed,
+        );
     }
 
     // ---------------------------------------------------------------- layout

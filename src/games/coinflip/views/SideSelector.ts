@@ -1,4 +1,4 @@
-import { Assets, Container, Graphics, Sprite, Spritesheet, Text } from 'pixi.js';
+import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import gsap from 'gsap';
 import PlaneBasicAnimations from '../../../utils/PlaneBasicAnimations';
 import ShapeButton from '../../../helpers/ShapeButton';
@@ -10,9 +10,10 @@ const SIDES: CoinSide[] = ['heads', 'tails'];
 
 /** Where the list opens, relative to the button. */
 export type ListDirection = 'up' | 'down' | 'left';
-const FACE_FRAME: Record<CoinSide, string> = { heads: 'start_heads-0', tails: 'start_tails-0' };
+/** Coin faces: sprites/heads.webp, sprites/tails.webp (game-screen bundle, loaded before START). */
+const FACE_FRAME: Record<CoinSide, string> = { heads: 'coin_face_heads', tails: 'coin_face_tails' };
 /** Side names: texts.json "sides". */
-const LABEL: Record<CoinSide, string> = TEXTS.sides;
+const LABEL: Record<CoinSide, string> = { heads: TEXTS.sides.heads, tails: TEXTS.sides.tails };
 
 const SIZE = { width: 330, height: 110 };
 /** Space between the button and its open list. */
@@ -29,7 +30,8 @@ export default class SideSelector extends Container {
     /** Called when the list opens or closes (the scene shows a tap-outside-to-close layer). */
     public onToggle?: (open: boolean) => void;
 
-    private _side: CoinSide = 'heads';
+    /** null until the player picks one (the first flip needs a choice). */
+    private _side: CoinSide | null = null;
     private _direction: ListDirection = 'up';
     private _button: ShapeButton;
     private _icon: Sprite;
@@ -40,19 +42,18 @@ export default class SideSelector extends Container {
     /** Open state (the list stays visible while its close animation plays). */
     private _open: boolean = false;
     private _options: Map<CoinSide, ShapeButton> = new Map();
-    private _sheet: Spritesheet;
 
-    constructor(side: CoinSide = 'heads') {
+    /** `side` null: nothing chosen yet, the button reads "CHOOSE SIDE". */
+    constructor(side: CoinSide | null = null) {
         super();
-        this._sheet = Assets.get<Spritesheet>('coin_animation');
 
         this._button = new ShapeButton({
             width: SIZE.width, height: SIZE.height, radius: 30, style: BUTTON_STYLE,
             onClick: () => this.toggle(),
         });
-        this._icon = this._makeIcon(side, 76);
+        this._icon = this._makeIcon(side ?? 'heads', 76);
         this._icon.x = -SIZE.width / 2 + 54;
-        this._label = new Text({ text: LABEL[side], style: textStyle(40) });
+        this._label = new Text({ text: '', style: textStyle(40) });
         // Centred in the space between the coin icon and the caret.
         this._label.anchor.set(0.5);
         this._label.x = ((-SIZE.width / 2 + 100) + (SIZE.width / 2 - 52)) / 2;
@@ -67,15 +68,23 @@ export default class SideSelector extends Container {
         this.side = side;
     }
 
-    public get side(): CoinSide {
+    public get side(): CoinSide | null {
         return this._side;
     }
 
-    public set side(side: CoinSide) {
+    public set side(side: CoinSide | null) {
         this._side = side;
-        this._icon.texture = this._sheet.textures[FACE_FRAME[side]];
-        this._fitIcon(this._icon, 76);
-        this._label.text = LABEL[side];
+        this._icon.visible = side !== null;
+        if (side) {
+            this._icon.texture = Assets.get<Texture>(FACE_FRAME[side]);
+            this._fitIcon(this._icon, 76);
+        }
+        this._label.text = side ? LABEL[side] : TEXTS.sides.none;
+        // Without the icon the label uses the whole button.
+        this._label.x = side ? ((-SIZE.width / 2 + 100) + (SIZE.width / 2 - 52)) / 2 : -26;
+        this._label.scale.set(1);
+        const maxLabel = side ? SIZE.width - 150 : SIZE.width - 80;
+        if (this._label.width > maxLabel) this._label.scale.set(maxLabel / this._label.width);
         this._options.forEach((option, optionSide) => option.setStyle(optionSide === side ? OPTION_SELECTED_STYLE : OPTION_STYLE));
     }
 
@@ -187,7 +196,7 @@ export default class SideSelector extends Container {
     }
 
     private _makeIcon(side: CoinSide, height: number): Sprite {
-        const icon = new Sprite(this._sheet.textures[FACE_FRAME[side]]);
+        const icon = new Sprite(Assets.get<Texture>(FACE_FRAME[side]));
         icon.anchor.set(0.5);
         this._fitIcon(icon, height);
         return icon;

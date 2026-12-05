@@ -56,7 +56,8 @@ export default class CoinView extends Container {
     /** Loop frames shown in this spin, to count full turns. */
     private _loopFrames: number = 0;
 
-    private _sheet: Spritesheet;
+    /** The flip animation; null until it has loaded (background bundle). Until then: static faces. */
+    private _sheet: Spritesheet | null = null;
     private _sprite: Sprite;
     private _side: CoinSide = 'heads';
     private _phase: Phase = 'idle';
@@ -72,7 +73,7 @@ export default class CoinView extends Container {
 
     constructor() {
         super();
-        this._sheet = Assets.get<Spritesheet>('coin_animation');
+        if (Assets.cache.has('coin_animation')) this._sheet = Assets.get<Spritesheet>('coin_animation');
         this._sprite = new Sprite();
         this._sprite.anchor.set(0.5);
         this.addChild(this._sprite);
@@ -92,17 +93,36 @@ export default class CoinView extends Container {
         return { width: CoinView.COIN_HEIGHT, height: CoinView.COIN_HEIGHT };
     }
 
+    /** The flip animation has loaded: spin() works. Before that the coin can only rest on a face. */
+    public get isAnimationReady(): boolean {
+        return this._sheet !== null;
+    }
+
+    /** Call once the coin_animation bundle has loaded (it loads after START, in the background). */
+    public setAnimationReady(): void {
+        if (this._sheet || !Assets.cache.has('coin_animation')) return;
+        this._sheet = Assets.get<Spritesheet>('coin_animation');
+        if (!this.isSpinning) this.showFace(this._side);
+    }
+
     /** Resting on one side. Ignored while spinning. */
     public showFace(side: CoinSide): void {
         if (this.isSpinning) return;
         this._side = side;
-        this._setClip(`start_${side}`, 0);
         this._phase = 'idle';
+        if (!this._sheet) {
+            // Not loaded yet: the same resting frame, from sprites/heads.webp / tails.webp (loaded before START).
+            const face = Assets.get<Texture>(`coin_face_${side}`);
+            this._sprite.texture = face;
+            this._sprite.scale.set(CoinView.COIN_HEIGHT / face.orig.height);
+            return;
+        }
+        this._setClip(`start_${side}`, 0);
     }
 
     /** Starts spinning from the current face, and keeps spinning until land() is called. */
     public spin(): void {
-        if (this.isSpinning) return;
+        if (this.isSpinning || !this._sheet) return; // callers wait for isAnimationReady
         this._result = null;
         this._spinTime = 0;
         this._loopFrames = 0;
@@ -253,7 +273,7 @@ export default class CoinView extends Container {
 
     private _setClip(name: CoinClip, frame: number): void {
         this._clip = name;
-        this._frames = this._sheet.animations[name];
+        this._frames = this._sheet!.animations[name];
         if (!this._frames?.length) throw new Error(`[CoinView] Animation "${name}" not found in coin_animation.`);
         this._sprite.scale.set(CoinView.COIN_HEIGHT / this._faceHeight(name));
         this._frameTime = 0;
@@ -267,7 +287,7 @@ export default class CoinView extends Container {
 
     /** Height of the face-on frame of a clip: first frame of start_* and loop, last of end_*. */
     private _faceHeight(name: CoinClip): number {
-        const frames = this._sheet.animations[name];
+        const frames = this._sheet!.animations[name];
         const face = name.startsWith('end_') ? frames[frames.length - 1] : frames[0];
         return face.orig.height;
     }

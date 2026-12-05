@@ -26,7 +26,7 @@ export default class ControlsPanel extends ScaledContainer {
 
     private _layout: ControlsLayout | null = null;
 
-    constructor(side: CoinSide, bet: number) {
+    constructor(side: CoinSide | null, bet: number) {
         super();
         this.flipButton = new ShapeButton({
             shape: 'circle', width: FLIP_DIAMETER, style: FLIP_STYLE, instant: true,

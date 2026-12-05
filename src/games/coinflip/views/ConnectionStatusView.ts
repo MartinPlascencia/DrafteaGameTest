@@ -29,6 +29,7 @@ export default class ConnectionStatusView extends Container {
     public onAction?: (status: ConnectionStatus) => void;
 
     private _status: ConnectionStatus = 'ready';
+    private _loading: boolean = false;
     private _banner: ScaledContainer = new ScaledContainer();
     private _bannerText: Text;
     private _bannerArrow: Sprite;
@@ -89,12 +90,29 @@ export default class ConnectionStatusView extends Container {
         this.addChild(this._blocker);
     }
 
+    /**
+     * Something the player is waiting for is still loading (the flip animation): the same banner
+     * with the spinning arrow shows "Loading...". A connection message takes priority over it.
+     */
+    public setLoading(loading: boolean): void {
+        if (loading === this._loading) return;
+        this._loading = loading;
+        this._refreshBanner();
+    }
+
     public setStatus(status: ConnectionStatus): void {
         if (status === this._status) return;
         this._status = status;
+        this._refreshBanner();
+        this._refreshBlocker(status);
+    }
 
-        const showBanner = status === 'connecting' || status === 'reconnecting';
-        this._bannerText.text = status === 'connecting' ? TEXTS.connection.connecting : TEXTS.connection.reconnecting;
+    private _refreshBanner(): void {
+        const connectionBanner = this._status === 'connecting' || this._status === 'reconnecting';
+        const showBanner = connectionBanner || this._loading;
+        this._bannerText.text = this._status === 'connecting' ? TEXTS.connection.connecting
+            : this._status === 'reconnecting' ? TEXTS.connection.reconnecting
+            : TEXTS.connection.loading;
         if (showBanner && !this._banner.visible) {
             this._banner.visible = true;
             gsap.killTweensOf(this._bannerArrow);
@@ -105,7 +123,9 @@ export default class ConnectionStatusView extends Container {
             this._banner.visible = false;
             gsap.killTweensOf(this._bannerArrow);
         }
+    }
 
+    private _refreshBlocker(status: ConnectionStatus): void {
         const blocking = BLOCKING[status];
         if (blocking) {
             this._title.text = blocking.title;

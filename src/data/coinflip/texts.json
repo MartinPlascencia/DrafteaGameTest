@@ -15,14 +15,16 @@
         "bet_not_placed": "Connection lost. Your bet was not placed.",
         "multiplier_updated": "Multiplier updated to x{multiplier}",
         "session_reset": "Your previous session expired. Starting a new one.",
-        "error": "Something went wrong. Try again."
+        "error": "Something went wrong. Try again.",
+        "load_failed": "Couldn't load the game. Check your connection and reload."
     },
     "multiplierChanged": "Multiplier changed to x{multiplier}",
     "flip": "FLIP",
     "turbo": "TURBO",
     "sides": {
         "heads": "HEADS",
-        "tails": "TAILS"
+        "tails": "TAILS",
+        "none": "CHOOSE SIDE"
     },
     "bet": {
         "caption": "BET",
@@ -51,6 +53,8 @@
             "title": "CAN'T CONNECT",
             "message": "The game server is not\nanswering right now.",
             "button": "RETRY"
-        }
-    }
+        },
+        "loading": "Loading..."
+    },
+    "chooseSide": "Choose your side to flip"
 }

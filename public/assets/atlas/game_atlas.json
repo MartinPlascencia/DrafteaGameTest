@@ -2,7 +2,7 @@
 
 "draftea-loading-arrow":
 {
-	"frame": {"x":259,"y":686,"w":146,"h":158},
+	"frame": {"x":1,"y":1,"w":146,"h":158},
 	"rotated": false,
 	"trimmed": true,
 	"spriteSourceSize": {"x":21,"y":21,"w":146,"h":158},
@@ -10,35 +10,27 @@
 },
 "draftea-wallet-purple-glow":
 {
-	"frame": {"x":1,"y":686,"w":256,"h":256},
+	"frame": {"x":1,"y":161,"w":128,"h":128},
 	"rotated": false,
 	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":256,"h":256},
-	"sourceSize": {"w":256,"h":256}
+	"spriteSourceSize": {"x":0,"y":0,"w":128,"h":128},
+	"sourceSize": {"w":128,"h":128}
 },
 "glow_circle":
 {
-	"frame": {"x":259,"y":846,"w":90,"h":90},
+	"frame": {"x":1,"y":291,"w":90,"h":90},
 	"rotated": false,
 	"trimmed": true,
 	"spriteSourceSize": {"x":5,"y":6,"w":90,"h":90},
 	"sourceSize": {"w":100,"h":100}
-},
-"rewardRays":
-{
-	"frame": {"x":1,"y":1,"w":680,"h":683},
-	"rotated": false,
-	"trimmed": true,
-	"spriteSourceSize": {"x":17,"y":17,"w":680,"h":683},
-	"sourceSize": {"w":715,"h":715}
 }},
 "meta": {
 	"app": "https://www.codeandweb.com/texturepacker",
 	"version": "1.1",
 	"image": "game_atlas.webp",
 	"format": "RGBA8888",
-	"size": {"w":682,"h":943},
+	"size": {"w":148,"h":382},
 	"scale": "1",
-	"smartupdate": "$TexturePacker:SmartUpdate:c506587c8456916362d149bae93a3c30:65a6527ab4afa9347e21ba221c140bef:2f2ec291e7882e5904f008200122e453$"
+	"smartupdate": "$TexturePacker:SmartUpdate:ee69cbdf9668e33ef4c5730db195c0fe:36827e4255ee93578d1a1da9292ac825:2f2ec291e7882e5904f008200122e453$"
 }
 }

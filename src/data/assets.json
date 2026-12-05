@@ -4,30 +4,49 @@
             "name": "load-screen",
             "assets": [
                 {
-                    "alias":"loading_atlas",
-                    "src":"assets/atlas/loading_atlas.json"
+                    "alias": "loading_atlas",
+                    "src": "assets/atlas/loading_atlas.json"
                 },
                 {
-                    "alias":"analogue_pro_black",
-                    "src":"assets/fonts/AnaloguePro-Black.woff2",
-                    "data": { "family": "Analogue Pro Black" }
+                    "alias": "analogue_pro_black",
+                    "src": "assets/fonts/AnaloguePro-Black.woff2",
+                    "data": {
+                        "family": "Analogue Pro Black"
+                    }
                 }
             ]
         },
         {
-            "name":"game-screen",
+            "name": "game-screen",
             "assets": [
                 {
-                    "alias":"game_atlas",
-                    "src":"assets/atlas/game_atlas.json"
+                    "alias": "game_atlas",
+                    "src": "assets/atlas/game_atlas.json"
                 },
                 {
-                    "alias":"coin_spin",
-                    "src":"assets/spritesheets/coin.json"
+                    "alias": "coin_face_heads",
+                    "src": "assets/sprites/heads.webp"
                 },
                 {
-                    "alias":"coin_animation",
-                    "src":"assets/spritesheets/coin_animation.json"
+                    "alias": "coin_face_tails",
+                    "src": "assets/sprites/tails.webp"
+                }
+            ]
+        },
+        {
+            "name": "game-extras",
+            "assets": [
+                {
+                    "alias": "coin_animation",
+                    "src": "assets/spritesheets/coin_animation.json"
+                },
+                {
+                    "alias": "coin_spin",
+                    "src": "assets/spritesheets/coin.json"
+                },
+                {
+                    "alias": "rewardRays",
+                    "src": "assets/sprites/rewardRays.webp"
                 }
             ]
         }

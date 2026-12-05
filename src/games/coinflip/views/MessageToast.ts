@@ -29,6 +29,19 @@ export default class MessageToast extends ScaledContainer {
         this.scaler.setSizes(LAYOUT.toast);
     }
 
+    /** The message on screen, or null when nothing is showing. */
+    public get message(): string | null {
+        return this.visible ? this._text.text : null;
+    }
+
+    /** Hides the current message right away (e.g. it no longer applies). */
+    public hide(): void {
+        this._hideCall?.kill();
+        this._hideCall = null;
+        gsap.killTweensOf(this._content);
+        this.visible = false;
+    }
+
     public show(message: string, seconds: number = EFFECTS.toastSeconds): void {
         this._text.text = message;
         this._text.scale.set(1);

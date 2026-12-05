@@ -14,6 +14,7 @@ import { MAIN_TEXT_STYLE } from '../data/fonts';
 import assets from '../data/assets.json';
 
 import sound from '../utils/Sound';
+import startupTimings from '../utils/StartupTimings';
 
 /**
  * Where each group sits on screen and how much of it it may take (fractions of the screen), per orientation.
@@ -55,6 +56,7 @@ export default class PreloadScene extends BaseScene {
         await this._loadAssets.loadManifest(assets);
         await this._loadAssets.loadBundle('load-screen');
         this._createPreloadAssets();
+        startupTimings.mark('loading-screen-visible');
     }
 
     private _createPreloadAssets(): void {
@@ -162,25 +164,51 @@ export default class PreloadScene extends BaseScene {
         this._logo = logo;
     }
 
-    private async _loadSounds(): Promise<void> {
+    /** Sounds the loading screen itself needs: the START button's click. Everything else loads after START. */
+    private static readonly CRITICAL_SOUNDS = ['click'];
+
+    private static async _loadSounds(names: string[]): Promise<void> {
+        const list = assets.sounds.filter(data => names.includes(data.name));
         // allSettled: one missing/broken sound must not block the game.
-        const results = await Promise.allSettled(assets.sounds.map(data => sound.loadSound(data.name, data.url)));
+        const results = await Promise.allSettled(list.map(data => sound.loadSound(data.name, data.url)));
         results.forEach((result, i) => {
             if (result.status === 'rejected') {
-                console.warn(`Sound "${assets.sounds[i].name}" could not be loaded, continuing without it.`);
+                console.warn(`Sound "${list[i].name}" could not be loaded, continuing without it.`);
             }
         });
     }
 
+    /**
+     * First interactive as soon as possible: START waits only for what the game screen shows right
+     * away (game-screen bundle + the click sound). The rest (game sounds, the win screen's coin burst)
+     * starts loading the moment START is ready, in the background, so it never competes with the
+     * critical path. It keeps loading after this scene is gone (Assets / Howler are global).
+     */
     private async _loadGameAssets(): Promise<void> {
-        await this._loadAssets.loadBundle('game-screen', (progress) => {
-            if (!this.destroyed) this._progressMask.scale.x = progress;
-        });
-        await this._loadSounds();
+        await Promise.all([
+            this._loadAssets.loadBundle('game-screen', (progress) => {
+                if (!this.destroyed) this._progressMask.scale.x = progress;
+            }),
+            PreloadScene._loadSounds(PreloadScene.CRITICAL_SOUNDS),
+        ]);
         if (this.destroyed) return;
         PlaneBasicAnimations.popObject(this._continueButton);
         this._continueButton.enabled = true;
+        startupTimings.mark('start-tappable');
         PlaneBasicAnimations.fadeOut(this._barAssets, 1);
+        PreloadScene._loadInBackground(this._loadAssets);
+    }
+
+    /** Non-critical assets, after START is ready. Failures only cost an effect or a sound, never the game. */
+    private static _loadInBackground(loader: LoadAssets): void {
+        const later = assets.sounds.map(data => data.name).filter(name => !PreloadScene.CRITICAL_SOUNDS.includes(name));
+        Promise.all([
+            loader.loadBundle('game-extras').catch(error => console.warn('Background bundle failed:', error)),
+            PreloadScene._loadSounds(later),
+        ]).then(() => {
+            startupTimings.mark('background-assets-loaded');
+            startupTimings.print();
+        });
     }
 
     public resize(width: number, height: number): void {

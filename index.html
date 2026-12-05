@@ -4,7 +4,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PixiJS Game Template</title>
+    <title>Coin Flip</title>
+    <!--
+      Start the loading screen's assets right away, in parallel with the JavaScript, instead of
+      after it has downloaded and run. `as` / `crossorigin` match how Pixi requests each file
+      (fetch for the atlas, FontFace for the font), so the browser reuses these downloads.
+    -->
+    <link rel="preload" href="/assets/fonts/AnaloguePro-Black.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/atlas/loading_atlas.json" as="fetch" crossorigin />
+    <link rel="preload" href="/assets/atlas/loading_atlas.webp" as="fetch" crossorigin />
     <style>
     html, body {
         margin: 0;
