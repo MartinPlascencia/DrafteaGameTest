@@ -166,8 +166,12 @@ export default class PreloadScene extends BaseScene {
         this._logo = logo;
     }
 
-    /** Sounds the loading screen itself needs: the START button's click. Everything else loads after START. */
-    private static readonly CRITICAL_SOUNDS = ['click'];
+    /**
+     * Sounds loaded before START: the START button's click, and the flip sound (~9 kB), so the very
+     * first flip always has it. Land and win load after START: the first flip can't start before the
+     * flip animation, which loads in the same background batch and is much bigger than them.
+     */
+    private static readonly CRITICAL_SOUNDS = ['click', 'flip_coin'];
 
     private static async _loadSounds(names: string[]): Promise<void> {
         const list = assets.sounds.filter(data => names.includes(data.name));
@@ -182,7 +186,7 @@ export default class PreloadScene extends BaseScene {
 
     /**
      * First interactive as soon as possible: START waits only for what the game screen shows right
-     * away (game-screen bundle + the click sound). The rest (game sounds, the win screen's coin burst)
+     * away (game-screen bundle + the click and flip sounds). The rest (game sounds, the win screen's coin burst)
      * starts loading the moment START is ready, in the background, so it never competes with the
      * critical path. It keeps loading after this scene is gone (Assets / Howler are global).
      */
