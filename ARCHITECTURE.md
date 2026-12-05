@@ -47,93 +47,35 @@ unchanged: the result, the applied multiplier and the payout come from `round`; 
 
 ## Connection and recovery
 
-- `hello` is always the first message. Nothing else is sent until `welcome`; there is no send queue.
-- Every request gets a `reqId`; replies are matched to it, duplicates are dropped.
-- The client pings every 5 s; no reply in 6 s, or any request unanswered for 10 s on an open socket,
-  means the connection is not trustworthy → reconnect (replies arrive in order, so a missing one
-  means nothing after it arrived either).
-- On every reconnect the URL carries the saved `sessionId` and **`welcome` is the source of truth**:
-  - an `openRound` is played back (same result, same applied multiplier) and then acked;
-  - no `openRound` while a flip was in flight → the bet was not placed, the player is told so;
-  - an ack in flight → re-sent if the round is still open, otherwise the round counts as settled.
-- `session_replaced` / close 4009 stops reconnecting and offers PLAY HERE.
+`hello` first, nothing sent before `welcome`, every reply matched by `reqId`, a ping every 5 s, and
+any silence (6 s on a ping, 10 s on a request) means reconnect with the saved `sessionId`. After a
+reconnect **`welcome` is the source of truth**: an open round is played back and acked, no open
+round means the bet wasn't placed. Details and reasons: DECISIONS #3–#5.
 
 ## Reusable vs game-specific
 
-Everything outside `games/coinflip/`, `data/coinflip/` and `scenes/MainScene.ts` knows nothing about
-coins and can go into the next game unchanged.
-
-### Reusable as is
-
-**Game shell (`core/`, `Game.ts`)**
-
-| File | What it gives the next game |
+| Reusable as is (knows nothing about coins) | Coin-flip specific |
 |---|---|
-| `Game.ts` | Pixi app setup, resolution cap (2×), pause/resume with reasons (tab hidden, menu…) |
-| `core/SceneManager.ts` | Scene switching with fade transitions, resize and pause forwarding |
-| `core/BaseScene.ts` | Scene lifecycle: `init` → `resize` → `update` → `onExit`, plus pause hooks |
-| `core/GameSession.ts` | The platform contract: `hello`/`welcome`, `reqId` matching, heartbeat, timeouts, recovery |
+| **Shell:** `Game` (resolution cap, pause reasons), `SceneManager` (fades), `BaseScene` (lifecycle) | `games/coinflip/`: `CoinFlipApi`, `RoundController`, `CoinFlipGame` |
+| **Network:** `WebSocketClient`, `GameSession`, `TypedEmitter`, `EventsSystem`, protocol types, `network.json` | `games/coinflip/views/`: coin, side selector, bet wheel, balance, win screen… |
+| **Loading and sound:** `LoadAssets` (bundles), `Sound` (Howler: volume, mute, suspend with the tab), `StartupTimings` | `scenes/MainScene.ts`: draws the controller's events |
+| **Layout:** `Scaler` + `ScaledContainer` / `Sprite` / `Text` / `BitmapText` (position and size as a fraction of the screen, per orientation, from `layout.json`) | `data/coinflip/*.json`: texts, effects, layout, bet limits |
+| **UI:** `Button`, `ShapeButton` (drawn, no art), `GradientBackground`, `Effects` (fades, `redFade`) | `types/coinflip.d.ts`: the coin flip messages |
+| **Effects:** `PlaneBasicAnimations` (pop, fade, wiggle, pulse, shake, camera shake…), `ConfettiEmitter`, `SplashParticles`, `ObjectsSender`, `Pool`, `MaskImage` | |
 
-**Networking and plumbing (`utils/`)**
-
-| File | What it does |
-|---|---|
-| `WebSocketClient.ts` | Generic transport: connect, reconnect with backoff, JSON in/out, close codes |
-| `TypedEmitter.ts` | Typed events for objects with several instances (transport, session, controller) |
-| `EventsSystem.ts` | App-wide event bus for global events |
-| `LoadAssets.ts` | Pixi `Assets` manifest and bundles, with progress callbacks |
-| `Sound.ts` | Howler wrapper: load, play, stop, master volume, mute, suspend/resume with the tab |
-| `StartupTimings.ts` | `performance.mark` milestones with console output (PERFORMANCE.md) |
-| `Pool.ts` | Object pool with explicit release, used by the particle and sender effects |
-
-**Effects (`utils/`)**, all tuned from JSON
-
-| File | What it does |
-|---|---|
-| `PlaneBasicAnimations.ts` | GSAP one-liners: press, pop/unpop, fade, wiggle, shake, pulse, slide in/out, move, camera shake |
-| `ConfettiEmitter.ts` | Falling confetti in one `ParticleContainer` (gravity, drag, sway, tumble) |
-| `SplashParticles.ts` | Sprite bursts from a point, optionally frame-animated (spinning coins), random speed/angle |
-| `ObjectsSender.ts` | Pooled sprites flying from A to B (the coins to the wallet) |
-| `MaskImage.ts` | Image revealed by a moving mask, for progress bars (not used by coin flip) |
-
-**UI helpers (`helpers/`)**
-
-| File | What it does |
-|---|---|
-| `Scale/Scaler.ts` | Positions and sizes an object as a fraction of the screen, separately for portrait and landscape (`UIAssetConfig` from `layout.json`) |
-| `Scale/ScaledContainer`, `ScaledSprite`, `ScaledText`, `ScaledBitmapText` | Pixi objects with a `scaler` built in |
-| `Button.ts` | Textured button with label, press animation, click sound, enabled state |
-| `ShapeButton.ts` | Same button drawn with `Graphics` (rounded rect or circle): no art needed, sharp at any size |
-| `GradientBackground.ts` | Full-screen two-color gradient, horizontal or vertical |
-| `Effects.ts` | Full-screen overlays: scene fade, color flash (`redFade` on a loss) |
-
-**Contract and config:** `types/protocol.d.ts`, `types/network.d.ts`, `types/game.d.ts`,
-`data/network.json`, `data/colors.ts`, `data/fonts.ts`.
-
-### Coin-flip specific
-
-| Where | What |
-|---|---|
-| `games/coinflip/CoinFlipApi.ts`, `RoundController.ts`, `CoinFlipGame.ts` | Coin flip messages, round lifecycle, wiring |
-| `games/coinflip/views/*` | Coin, side selector, bet wheel, balance, toast, win screen… (`MessageToast` and `ConnectionStatusView` would move to `helpers/` with little change) |
-| `scenes/MainScene.ts` | Draws the controller's events |
-| `data/coinflip/*.json` | Texts, effects, layout, bet limits |
-| `types/coinflip.d.ts` | The coin flip messages |
+`MessageToast` and `ConnectionStatusView` are generic enough to move to `helpers/` with small changes.
 
 ### A second game
 
-1. Add `types/<game>.d.ts` with its messages and `games/<game>/<Game>Api.ts` on top of `GameSession`
-   (typed calls, ~150 lines following `CoinFlipApi`).
-2. Write its round controller. The recovery rules (welcome is truth, never resend a bet blindly,
-   ack after presentation) carry over; only the states between "requested" and "settled" change.
-3. Add its views, a scene, and `data/<game>/` config. Set `gameId` in `network.json`.
-
-Nothing in `core/` or `utils/` changes. What would change at scale (20 games, 5 people) is covered in
-DECISIONS.md.
+Nothing in the reusable column changes. The new game adds:
+1. `types/<game>.d.ts` and `games/<game>/<Game>Api.ts` on top of `GameSession` (`CoinFlipApi` is the
+   template).
+2. Its round controller, with the same recovery rules (`welcome` is truth, never resend a bet
+   blindly, ack after presenting); only the states between "requested" and "settled" change.
+3. Its views, a scene, a `data/<game>/` folder, its bundles in `assets.json`, and its `gameId`.
 
 ## Assets and loading
 
-`data/assets.json` declares three bundles: `load-screen` (logo, bar, font), `game-screen` (what the
-first screen needs: UI atlas + the two resting coin faces) and `game-extras` (flip animation, win
-coins, reward rays). START waits for the first two plus the click sound; everything else loads in
-the background right after START is tappable. Details and numbers: PERFORMANCE.md.
+Three bundles: `load-screen` (loading atlas, font), `game-screen` (UI atlas, resting coin faces) and
+`game-extras` (flip animation, win effects). START waits for the first two plus the click sound;
+the rest loads in the background. Reasons: DECISIONS #10; numbers: PERFORMANCE.md.

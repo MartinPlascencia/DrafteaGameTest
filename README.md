@@ -4,11 +4,15 @@ A coin flip game client for a phone browser. The server decides every outcome; t
 plays it back. Built with **PixiJS 8 + TypeScript + Vite**, talking to the challenge's mock server
 over one WebSocket per player.
 
-**Demo:** [screen recording on a phone](https://drive.google.com/file/d/1Gk6_NL5cU56Tpin_wcdljJC0x8Bzcqgv/view?usp=sharing) (Google Drive).
+**Demo:** [screen recording on a phone](https://drive.google.com/file/d/1Gk6_NL5cU56Tpin_wcdljJC0x8Bzcqgv/view?usp=sharing) (Google Drive). There's no public URL: KNOWN_GAPS explains why.
 
 ## Run it
 
 You need **Node 24+** (the mock server requires it) and npm.
+
+The game and the mock server are **two separate repos** on purpose: the server is Draftea's,
+unchanged, and this repo is only the client, the way a real game would talk to a backend it doesn't
+own. Run each in its own terminal.
 
 **1. Mock server** (from the challenge repo):
 

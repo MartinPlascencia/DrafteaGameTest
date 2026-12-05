@@ -1,6 +1,7 @@
 # Decision log
 
-One entry per meaningful choice: the decision, the options, why, and what I would revisit.
+One entry per meaningful choice: the decision, the options I considered, why I chose this one, and
+what I would revisit with more time.
 The brief's guided questions are answered in the entries marked with their topic.
 
 | # | Decision | Guided question |
@@ -92,6 +93,9 @@ round controller's shared recovery logic into a base class.
 
 ## 3. `welcome` is the only truth after a reconnect
 
+**Options:** save the round and balance locally and restore them; replay the server's re-sent
+replies; rebuild everything from `welcome`.
+
 **Socket drop or reload mid-flip, step by step:**
 1. The client keeps only the `sessionId` (tab `sessionStorage`). No result, balance or round is
    stored locally.
@@ -110,12 +114,15 @@ never guessed), and re-sent replies from before the drop (logged; `welcome` alre
 **Why not rely on the server re-sending missed replies?** It only re-sends what it hadn't handed to
 the socket; a reply lost in flight is not re-sent. `welcome` is complete, replays are not.
 
+**Revisit:** if the server ever stops putting the open round in `welcome` (several games, rounds
+with many steps), add an explicit `get_open_round` after `welcome` instead of trusting one field.
+
 ## 4. No send queue, no blind retries: a missing reply means "reconnect"
 
 **Options:** queue messages while disconnected and flush on reconnect; retry a request that gets no
 reply; no queue, and treat a missing reply as a broken connection.
 
-**No queue:** the first message on a socket must be `hello`, and a queued bet replayed after a
+**Why no queue:** the first message on a socket must be `hello`, and a queued bet replayed after a
 reconnect could use an expired quote or be placed twice. Requests only go out when the session is
 ready; a bet with an unknown outcome waits for `welcome`. Quotes are single-use on the server
 (consumed by the round), so the controller fetches a fresh one after every round, and a flip waits
@@ -131,7 +138,13 @@ blocks everything behind it. Rules:
 
 **Rejected:** per-request retry (could double a bet), short timeouts (a 2 s delay would look dead).
 
+**Revisit:** tune the 5 s / 6 s / 10 s numbers from real network data (see #15), and if the server
+added idempotency keys to `place_round`, a safe automatic retry would become possible.
+
 ## 5. What the player sees when the server fails
+
+**Options:** hide errors and retry silently; show a generic error dialog; show a specific,
+recoverable state per case that never pretends to know the outcome. I chose the last one.
 
 | Situation | Player sees | Why that's right |
 |---|---|---|
@@ -143,9 +156,18 @@ blocks everything behind it. Rules:
 | Another tab took over | blocking "Playing elsewhere" + PLAY HERE | two tabs must not fight over one session |
 | Server unreachable | "Can't connect" + RETRY | after backoff gives up |
 
-The rule behind every row: **never show a result that wasn't received**.
+The rule behind every row: **never show a result that wasn't received**. Every state can be left
+without reloading the page: the player flips again, waits for the reconnect, or taps RETRY / PLAY
+HERE.
+
+**Revisit:** test the wording with players; "your bet was not taken" is the line that matters most
+for trust, and it should be checked against what support teams hear.
 
 ## 6. Trust and security: the `userId` in the URL
+
+**Options:** keep the contract as given and document the risk; invent a client-side token scheme;
+leave it to the server and say exactly what has to change. The server owns identity, so I did the
+third.
 
 **Before real money, the contract needs:** authentication (a short-lived signed token from the
 platform, not a `userId` anyone can type), `wss://` only, server-side validation of everything (it
@@ -160,9 +182,15 @@ persist it in `localStorage`, and keep refusing to compute money.
 or forge WebSocket frames. **What stops them:** the client holds nothing worth tampering with: the
 balance on screen is display only; bets, quotes and outcomes are validated and decided on the server
 (`INVALID_BET`, `QUOTE_EXPIRED`, `INSUFFICIENT_BALANCE`). What does **not** stop them today is the
-`userId`: with this contract, impersonation is one URL edit away; that's the server's fix (#1 above).
+`userId`: with this contract, impersonation is one URL edit away; that's the server's fix (authentication, above).
+
+**Revisit:** add the token flow to `GameSession` behind the same `hello` once the platform defines
+it; nothing above the session layer would change.
 
 ## 7. Turbo changes timing, never the result
+
+**Options:** skip to the final frame; hide the coin and show the result text; speed up the same
+animation. I chose speeding up.
 
 During a flip the FLIP button reads TURBO. It enables only once the server's result has arrived,
 and then only speeds up playback (4×) and skips the remaining minimum loops. The coin still lands on
@@ -172,7 +200,13 @@ takes the side as an argument, and spin has no result at all.
 **Rejected:** a skip that jumps straight to the final frame (loses the landing, feels like a cut);
 allowing Turbo before the result (nothing to land on yet).
 
+**Revisit:** a persistent "auto-turbo" toggle for players who flip a lot, using the same speed-up.
+
 ## 8. Flip and win timing
+
+**Options:** land as soon as the result arrives (fast but flat when the server is quick, and jumpy
+when it's slow); a fixed-length flip; a minimum build-up that stretches while waiting. I chose the
+last one: the spin keeps going for as long as the server takes, then finishes with the same landing.
 
 - **Anticipation:** the coin spins at least two full loops even if the result is already here, so
   every flip has the same build-up and Turbo has something to cut.
@@ -181,19 +215,37 @@ allowing Turbo before the result (nothing to land on yet).
 - **Win:** land → camera shake, glow burst, coin wiggle, reward rays → win screen ~1.8 s later with
   the payout counting up → CLAIM → coins fly to the wallet, balance wiggles, cash sound.
 - **Loss:** a short red wash and a neutral message; no long pause.
+- **Balance:** it only ever shows the server's latest number. It drops when the server takes the
+  bet (`balance_changed`), and the payout arrives with the `acked` reply, which the client sends
+  after CLAIM, so it lands as the coins reach the wallet.
+- **Phones:** tapping START also switches Android phones to full screen, for more room and no
+  address bar.
 
 **Tried and rejected:** opening the win screen on landing (its dark backdrop hid the shake and the
 coin's moment); a stronger shake (felt like an error). Every number lives in
 `data/coinflip/effects.json`.
 
+**Revisit:** shorten the win sequence for small wins (scale the celebration with payout / bet), and
+test the timings with real players rather than by my own eye.
+
 ## 9. The estimated win is the client's only arithmetic
+
+**Options:** show only the multiplier and let the player multiply; ask the server for the potential
+win (no such message); show bet × quoted multiplier, clearly labelled as an estimate.
 
 The brief asks for the potential win shown live, and the contract has no field for it. The client
 shows bet × quoted multiplier, rounded to cents, labelled **EST. WIN**, and shows "—" without a
 quote. It is never sent to the server or credited; the win screen counts up to `round.payout`. If
-the applied multiplier differs from the quote, the player is told.
+the applied multiplier differs from the quote, the player is told ("Multiplier changed to x1.90").
+
+**Revisit:** ask for a `potentialPayout` field in the quote, so even this multiplication moves to the
+server and rounding can never disagree.
 
 ## 10. Asset loading: START waits only for what the first screen shows
+
+**Options:** load everything behind the loading bar (simple, 4.6 s); load everything lazily on first
+use (fast START, but the first flip would stall); load what the first screen needs, then the rest in
+the background. I chose the last one.
 
 **Strategy:** three bundles in `data/assets.json`, loaded in order of when the player needs them:
 
@@ -215,6 +267,10 @@ arrives.
 see a "Loading…" banner, and a failed download is retried twice before a message. Missing sounds or
 effects never block the game (`allSettled`).
 
+**Audio after the first tap:** mobile browsers keep audio locked until the player touches the page.
+START is that first touch: Howler unlocks the audio context on it, so every sound after START plays,
+and the START tap itself plays the click.
+
 **How I measured it:** Chrome throttled to 1.6 Mbps / 750 kbps / 150 ms, production build, cache
 off, with `StartupTimings` marks in the console. START went from 4.64 s to 2.64 s, after 309 kB
 of the 899 kB total (PERFORMANCE.md). Other savings along the way: WebP images, a trimmed WOFF2 font,
@@ -224,7 +280,12 @@ a re-exported UI atlas (153 → 15 kB), unused sounds and fonts removed.
 the game sounds before START (~110 kB more, pushed START past 3 s for sounds the first screen
 doesn't play).
 
+**Revisit:** fetch the first quote in parallel with the assets, and add size budgets to the build.
+
 ## 11. Tunables in JSON, per game
+
+**Options:** constants at the top of each class (my first version, see AI_LOG); one big config file;
+one JSON file per concern (texts, effects, layout, rules) per game.
 
 Texts, timings, effect strengths, screen layout and client-side rules live in
 `data/coinflip/{texts,effects,layout,game}.json`, read through a typed `config.ts` (a missing key is
@@ -232,18 +293,31 @@ a build error). A designer can retune the game without touching a scene, and a s
 own folder. Component internals (where a caption sits in its button) stay in code with the drawing
 that depends on them.
 
+**Revisit:** load texts per language (`texts.es.json`), and validate the JSON at startup so a typo in
+a hand-edited file shows a clear error instead of a broken screen.
+
 ## 12. The first flip asks the player to choose a side
+
+**Options:** default to heads; remember the last side; make the player choose before the first flip.
 
 The side button starts as "CHOOSE SIDE" and pulses; FLIP is off until a side is chosen. It's a
 deliberate choice by the player (no default bet on heads), and it covers the second or so the flip
 animation needs to load in the background. A round recovered after a reload already has a side, so
-it skips the prompt.
+it skips the prompt. After the first flip the last side is kept.
+
+**Revisit:** check with real players whether the prompt slows them down; if it does, keep it only
+for the very first session.
 
 ## 13. Loss messages don't encourage chasing losses
+
+**Options:** no message at all; upbeat "try again" lines; friendly, neutral lines.
 
 The loss lines are friendly but none suggests the next flip is more likely to win ("Not this time.
 Good luck!", not "The next one's yours!"). Real money moves through this client; copy that nudges
 players to chase losses is a responsible-gambling problem, not a tone choice.
+
+**Revisit:** have the lines reviewed by whoever owns responsible gambling at Draftea, and add the
+usual tools (session time, loss limits) that belong to the platform, not this game.
 
 ## 14. What I tested, and what I didn't
 
@@ -255,14 +329,25 @@ players to chase losses is a responsible-gambling problem, not a tone choice.
   in the air, a round opened elsewhere, a second tab, insufficient balance. Soak: 60 flips with
   faults on and 15 random drops, twice: the controller's balance always equalled the server's, no
   round left open, no double settles. These scripts ran outside the repo (KNOWN_GAPS).
-- Load time with Chrome throttling; layouts in portrait and landscape, in Chrome's phone emulation.
+- Load time with Chrome throttling.
+- Layouts at many resolutions in Chrome's device emulation, portrait and landscape, including the
+  brief's 390×844 phone viewport, and on desktop windows of different sizes. Everything is placed as
+  a fraction of the screen per orientation (`Scaler` + `layout.json`), so there are no fixed
+  breakpoints to miss.
 - Played on a real phone, a Samsung Galaxy S24 Ultra in Chrome for Android (the demo recording).
 
 **Not tested:** visual regressions (no screenshot tests), other browsers than Chrome, old or low-end
 phones, long sessions for memory growth.
 
-**Why:** the risk in this brief is in the money path under faults, so that's where tests went; the
-visuals are checked by eye in portrait and landscape.
+**Options:** unit tests with a fake socket; tests against the real mock server; manual play only.
+I chose the real mock server, because its faults (delays, `INTERNAL`, drops) are exactly what has to
+be survived, and a fake would only test my own idea of them.
+
+**Why this split:** the risk in this brief is in the money path under faults, so that's where tests
+went; the visuals are checked by eye in portrait and landscape.
+
+**Revisit:** move the controller scenarios and the soak into the repo and run them in CI with a
+fixed `--seed`, then add a few screenshot tests of the main screens.
 
 ## 15. What I'm least sure about
 

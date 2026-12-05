@@ -15,6 +15,21 @@ and can explain.
 For art I also used image tools: ChatGPT for most images, and Gemini, ChatGPT and Meshi.AI for the
 coin animation (README, "Art and sounds").
 
+## Significant interactions
+
+| # | What I asked | Kept / changed / rejected | Why |
+|---|---|---|---|
+| 1 | Read the brief and the mock server's source; design the connection layers (transport, session, game API) | **Changed**, then kept | The first message shapes didn't match the server; corrected from `server.ts` (below, "Other corrections" 1–3) |
+| 2 | Connection tests against the real mock server (`npm run test:ws`) | **Kept** | They caught the close-code clash and test-isolation bugs before the game used the layer |
+| 3 | Wire the game to the WebSocket with the rule "the client can't make any decisions, it shows what it receives" | **Changed**, then kept | The round controller kept the rule, but soak tests found two quote bugs and an ack-during-reconnect error, all fixed |
+| 4 | The main screen: background, buttons, coin, balance, bet controls, portrait and landscape | **Changed** a lot | Sizes and positions iterated many times by eye; overlaps rejected (D below) |
+| 5 | Effects: confetti, coin splash, reward rays, camera shake, win screen, coins to the wallet | **Changed** | Kept the systems, overrode values and timing (shake strength, win-screen delay) |
+| 6 | Move every tunable into config | **Changed** | Rejected the first version with constants in classes (C below); kept the per-game JSON files |
+| 7 | Bring first interactive under 3 s | **Kept**, one part **rejected** | Kept: removing unused assets, WebP/WOFF2, background loading, `StartupTimings`. Rejected: harder coin compression (B below) |
+| 8 | "Choose your side" before the first flip, and what happens if the player is faster than the download | **Kept** | Covers the animation download and makes the side a deliberate choice |
+| 9 | Drafts of these documents | **Changed** | Rewritten in my words; facts checked against the code. Some draft claims were wrong (an asset called unused that the win screen uses, a contract field said not to exist) and were fixed |
+| 10 | Art: images (ChatGPT) and the coin animation (Gemini, ChatGPT, Meshi.AI) | Images **kept**; animations **rejected** except Meshi.AI | A below |
+
 ## Rejected AI proposals
 
 The brief's question: *two examples where an AI tool proposed something I rejected, what was wrong,

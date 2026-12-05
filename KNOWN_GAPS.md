@@ -2,10 +2,31 @@
 
 What's missing or rough, and what I'd do about it. Ordered roughly by how much it matters.
 
+## Scope and time
+
+About **12 hours** of work, inside the brief's time box. I spent them in this order, because that's
+the brief's order of priorities: the server boundary and recovery first (connection layer, round
+controller, tests against the mock server's faults), then the feel of the flip and the win on a
+phone, then load time, then these documents. I stopped there; what follows is what that left out.
+
+**No public URL.** I planned to put the game on my own server and run the mock server on a free
+hosting service with a secure WebSocket (`wss://`), so the game could be played from any phone. Setting
+that up properly (hosting, TLS, the server listening beyond localhost) would have taken a good part of
+the remaining time, so I dropped it and recorded the game on a real phone instead, which the brief
+also accepts.
+
 ## Contract and security
 
 - **No real authentication.** The `userId` comes from the URL (or `network.json`). Anyone can type another player's id. This is the server contract's gap; the client would pass a platform token on connect. See DECISIONS #6.
-- **`ws://` only, localhost only.** The mock server listens on `127.0.0.1` (hardcoded in its `server.ts`), so a phone on the same Wi-Fi can't reach it without changing that line or tunnelling. Production would be `wss://`.
+- **`ws://` only, localhost only.** The mock server listens on `127.0.0.1` (hardcoded in its `server.ts`), so a phone on the same Wi-Fi can't reach it without a small local change (passing `host: '0.0.0.0'` in its `main.ts`) or Chrome's USB port forwarding. Production would be `wss://`.
+
+- **The optional `streak` field isn't supported.** The contract's `Round` can carry
+  `streak: { offered, multiplier }`, but the mock server never sends it, so there was nothing to
+  test against. The types would need the field, and the win screen an offer button that asks the
+  server; the client would still never decide a streak itself.
+- **Sessions live only in the mock server's memory.** Restarting the server forgets every session,
+  so the next reconnect gets a new one at the starting balance. The client handles it (it trusts
+  `welcome` and shows "Your previous session expired"), but on a real backend that would be a bug.
 
 ## Game behaviour
 
