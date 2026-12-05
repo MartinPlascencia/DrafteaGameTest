@@ -15,6 +15,7 @@ import assets from '../data/assets.json';
 
 import sound from '../utils/Sound';
 import startupTimings from '../utils/StartupTimings';
+import { enterFullscreenOnPhones } from '../utils/Fullscreen';
 
 /**
  * Where each group sits on screen and how much of it it may take (fractions of the screen), per orientation.
@@ -139,6 +140,7 @@ export default class PreloadScene extends BaseScene {
             enabled: false, // enabled once the game assets are loaded
             onClick: (button) => {
                 button.enabled = false;
+                enterFullscreenOnPhones();
                 this.sceneManager.changeScene('main');
             },
         });

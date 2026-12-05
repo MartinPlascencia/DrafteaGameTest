@@ -176,7 +176,10 @@ export default class MainScene extends BaseScene {
 
         controls.sideSelector.onToggle = (open) => {
             this._dismissLayer.visible = open;
-            if (open) PlaneBasicAnimations.stopPulse(controls.sideSelector); // found it: stop the hint pulse
+            if (open) {
+                PlaneBasicAnimations.stopPulse(controls.sideSelector); // found it: stop the hint pulse
+                this._toast.hide(); // the open list sits where the toast is
+            }
         };
         controls.sideSelector.onChange = (side) => this._onSideChanged(side);
         controls.betControl.onOpen = () => this._openBetPicker();
